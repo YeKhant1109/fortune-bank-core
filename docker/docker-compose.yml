@@ -1,0 +1,44 @@
+
+services:
+  postgres:
+    image: postgres:19-alpine
+    container_name: bank_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bank_core
+      POSTGRES_USER: bank_admin
+      POSTGRES_PASSWORD: DevStrongPassword_2026!
+    ports:
+      - "5432:5432"
+    volumes:
+      - bank_pg_data:/var/lib/postgresql
+      - ./init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bank_admin -d bank_core"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    container_name: bank_redis
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --requirepass
+      - DevRedisPass_2026!
+      - --appendonly
+      - "yes"
+    ports:
+      - "6379:6379"
+    volumes:
+      - bank_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "DevRedisPass_2026!", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  bank_pg_data:
+  bank_redis_data:
