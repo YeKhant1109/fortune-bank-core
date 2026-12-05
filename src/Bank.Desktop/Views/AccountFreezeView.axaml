@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Bank.Desktop.ViewModels"
+             x:Class="Bank.Desktop.Views.AccountFreezeView"
+             x:DataType="vm:AccountFreezeViewModel">
+  <StackPanel Spacing="16" MaxWidth="720" HorizontalAlignment="Left">
+    <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="16">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <TextBox Grid.Column="0" Text="{Binding SearchQuery}" PlaceholderText="Account # (1000-0001), Email, or Phone" />
+        <Button Grid.Column="1" Content="Inspect Account" Command="{Binding SearchAccountCommand}" IsEnabled="{Binding !IsBusy}" />
+      </Grid>
+    </Border>
+
+    <Border IsVisible="{Binding StatusBanner, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+            Background="#EFF6FF" BorderBrush="#3B82F6" BorderThickness="1" CornerRadius="6" Padding="12">
+      <TextBlock Text="{Binding StatusBanner}" Foreground="#1E3A8A" TextWrapping="Wrap" />
+    </Border>
+
+    <Border IsVisible="{Binding Account, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="20">
+      <StackPanel Spacing="12">
+        <TextBlock Text="{Binding Account.FullName}" FontSize="20" FontWeight="Bold" />
+        <TextBlock Text="{Binding Account.AccountNumber, StringFormat='Account #: {0}'}" />
+        <TextBlock Text="{Binding Account.AccountStatus, StringFormat='Current Status: {0}'}" FontWeight="SemiBold" Foreground="#B45309" />
+        <TextBlock Text="{Binding Account.Balance, StringFormat='Balance: ${0:N2}'}" />
+
+        <TextBlock Text="Mandatory Compliance Reason (Logged Immutably)" FontSize="12" Foreground="#475569" Margin="0,8,0,0" />
+        <TextBox Text="{Binding ComplianceReason}" AcceptsReturn="True" Height="80" PlaceholderText="e.g., Unusual transfer velocity flagged for investigation" />
+
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+          <Button Grid.Column="0"
+                  Content="Freeze Account (Block Debits)"
+                  Command="{Binding FreezeAccountCommand}"
+                  IsEnabled="{Binding !IsBusy}"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Padding="12"
+                  Background="#DC2626"
+                  Foreground="White" />
+          <Button Grid.Column="1"
+                  Content="Lift Hold (Restore ACTIVE)"
+                  Command="{Binding UnfreezeAccountCommand}"
+                  IsEnabled="{Binding !IsBusy}"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Padding="12"
+                  Background="#059669"
+                  Foreground="White" />
+        </Grid>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

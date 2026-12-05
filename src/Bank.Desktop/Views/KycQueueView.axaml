@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Bank.Desktop.ViewModels"
+             xmlns:dto="using:Bank.Shared.Contracts"
+             x:Class="Bank.Desktop.Views.KycQueueView"
+             x:DataType="vm:KycQueueViewModel">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" Margin="0,0,0,14">
+      <Button Content="Refresh Pending Queue" Command="{Binding RefreshQueueCommand}" IsEnabled="{Binding !IsBusy}" />
+      <TextBlock Text="{Binding StatusBanner}" VerticalAlignment="Center" Foreground="#1E3A8A" />
+    </StackPanel>
+
+    <Grid ColumnDefinitions="*,380" ColumnSpacing="18">
+      <!-- Pending List -->
+      <Border Grid.Column="0" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12">
+        <ListBox ItemsSource="{Binding PendingItems}" SelectedItem="{Binding SelectedItem}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="dto:PendingKycItemDto">
+              <StackPanel Spacing="3" Margin="4">
+                <TextBlock Text="{Binding FullName}" FontWeight="SemiBold" FontSize="14" />
+                <TextBlock Text="{Binding AccountNumber, StringFormat='Account: {0}'}" FontSize="12" Foreground="#475569" />
+                <TextBlock Text="{Binding NationalIdNumber, StringFormat='National ID: {0}'}" FontSize="12" Foreground="#0369A1" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Border>
+
+      <!-- Inspection & Decision Pane -->
+      <Border Grid.Column="1" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="18">
+        <StackPanel Spacing="10" IsVisible="{Binding SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <TextBlock Text="Identity Inspection" FontSize="16" FontWeight="SemiBold" Foreground="#0F172A" />
+          <Separator />
+          <TextBlock Text="{Binding SelectedItem.FullName}" FontSize="18" FontWeight="Bold" />
+          <TextBlock Text="{Binding SelectedItem.AccountNumber, StringFormat='Account #: {0}'}" />
+          <TextBlock Text="{Binding SelectedItem.Email, StringFormat='Email: {0}'}" />
+          <TextBlock Text="{Binding SelectedItem.Phone, StringFormat='Phone: {0}'}" />
+          <TextBlock Text="{Binding SelectedItem.NationalIdNumber, StringFormat='National ID: {0}'}" FontWeight="SemiBold" Foreground="#0369A1" />
+          <TextBlock Text="{Binding SelectedItem.DocumentRef, StringFormat='Document Ref: {0}'}" TextWrapping="Wrap" Foreground="#475569" />
+
+          <TextBlock Text="Compliance Review Note (Mandatory)" FontSize="12" Foreground="#475569" Margin="0,8,0,0" />
+          <TextBox Text="{Binding ReviewNote}" AcceptsReturn="True" Height="76" PlaceholderText="e.g., NRC verified in person at branch" />
+
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,6,0,0">
+            <Button Grid.Column="0"
+                    Content="Approve &amp; Activate"
+                    Command="{Binding ApproveSelectedCommand}"
+                    IsEnabled="{Binding !IsBusy}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    Background="#059669"
+                    Foreground="White" />
+            <Button Grid.Column="1"
+                    Content="Reject KYC"
+                    Command="{Binding RejectSelectedCommand}"
+                    IsEnabled="{Binding !IsBusy}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    Background="#DC2626"
+                    Foreground="White" />
+          </Grid>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
+</UserControl>

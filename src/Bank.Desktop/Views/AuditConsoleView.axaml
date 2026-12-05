@@ -1,0 +1,104 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Bank.Desktop.ViewModels"
+             xmlns:dto="using:Bank.Shared.Contracts"
+             x:Class="Bank.Desktop.Views.AuditConsoleView"
+             x:DataType="vm:AuditConsoleViewModel">
+  <DockPanel>
+    <!-- Top Action Toolbar -->
+    <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,14">
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <Button Content="Refresh Audit Logs" Command="{Binding LoadAuditLogsCommand}" IsEnabled="{Binding !IsBusy}" />
+        <Button Content="Run Global Ledger Balance Check"
+                IsVisible="{Binding IsSystemAdmin}"
+                Command="{Binding RunReconciliationCommand}"
+                IsEnabled="{Binding !IsBusy}"
+                Background="#059669"
+                Foreground="White"
+                FontWeight="SemiBold" />
+      </StackPanel>
+
+      <Border IsVisible="{Binding StatusBanner, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+              Background="#EFF6FF" BorderBrush="#3B82F6" BorderThickness="1" CornerRadius="6" Padding="10">
+        <TextBlock Text="{Binding StatusBanner}" Foreground="#1E3A8A" TextWrapping="Wrap" />
+      </Border>
+    </StackPanel>
+
+    <Grid ColumnDefinitions="*,420" ColumnSpacing="16">
+      <!-- Left: Immutable Audit Log Stream -->
+      <Border Grid.Column="0" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Text="Immutable Security Audit Trail (Click a journal row to inspect)"
+                     FontWeight="SemiBold" Margin="0,0,0,8" />
+          <ListBox ItemsSource="{Binding AuditLogs}" SelectedItem="{Binding SelectedLog}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="dto:AuditLogItemDto">
+                <Grid ColumnDefinitions="60,150,150,*" ColumnSpacing="8" Margin="2">
+                  <TextBlock Grid.Column="0" Text="{Binding Id, StringFormat='#{0}'}" Foreground="#64748B" />
+                  <TextBlock Grid.Column="1" Text="{Binding Action}" FontWeight="SemiBold" />
+                  <TextBlock Grid.Column="2" Text="{Binding ActorRole}" Foreground="#0369A1" />
+                  <TextBlock Grid.Column="3" Text="{Binding TargetEntity}" Foreground="#475569" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+
+      <!-- Right: Journal Drill-Down + Global Reconciliation Card -->
+      <ScrollViewer Grid.Column="1">
+        <StackPanel Spacing="14">
+          <!-- Journal Drill-Down -->
+          <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="14">
+            <StackPanel Spacing="8">
+              <TextBlock Text="Double-Entry Journal Drill-Down" FontWeight="SemiBold" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBox Grid.Column="0" Text="{Binding JournalIdInput}" PlaceholderText="Journal UUID" />
+                <Button Grid.Column="1" Content="Inspect" Command="{Binding InspectJournalCommand}" />
+              </Grid>
+
+              <StackPanel IsVisible="{Binding InspectedJournal, Converter={x:Static ObjectConverters.IsNotNull}}" Spacing="6" Margin="0,6,0,0">
+                <TextBlock Text="{Binding InspectedJournal.ReferenceCode}" FontWeight="Bold" Foreground="#0F172A" />
+                <TextBlock Text="{Binding InspectedJournal.Description}" Foreground="#475569" TextWrapping="Wrap" />
+                <ItemsControl ItemsSource="{Binding InspectedJournal.Postings}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="dto:LedgerPostingLineDto">
+                      <Grid ColumnDefinitions="*,70,90" Margin="0,3">
+                        <TextBlock Grid.Column="0" Text="{Binding AccountNumber}" FontWeight="SemiBold" />
+                        <TextBlock Grid.Column="1" Text="{Binding EntryType}" Foreground="#0369A1" />
+                        <TextBlock Grid.Column="2" Text="{Binding Amount, StringFormat='${0:N2}'}" HorizontalAlignment="Right" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- Global Reconciliation Report (System Admin) -->
+          <Border IsVisible="{Binding Reconciliation, Converter={x:Static ObjectConverters.IsNotNull}}"
+                  Background="White" BorderBrush="#10B981" BorderThickness="1" CornerRadius="8" Padding="14">
+            <StackPanel Spacing="6">
+              <TextBlock Text="Global Ledger Reconciliation Report" FontWeight="SemiBold" Foreground="#065F46" />
+              <TextBlock Text="{Binding Reconciliation.TotalDebits, StringFormat='Total Debits:   ${0:N2}'}" />
+              <TextBlock Text="{Binding Reconciliation.TotalCredits, StringFormat='Total Credits:  ${0:N2}'}" />
+              <TextBlock Text="{Binding Reconciliation.NetDifference, StringFormat='Net Difference: ${0:N2}'}" FontWeight="Bold" />
+              <Separator Margin="0,4" />
+              <ItemsControl ItemsSource="{Binding Reconciliation.Accounts}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="dto:AccountDriftDto">
+                    <Grid ColumnDefinitions="*,90,70" Margin="0,2">
+                      <TextBlock Grid.Column="0" Text="{Binding AccountNumber}" FontSize="12" />
+                      <TextBlock Grid.Column="1" Text="{Binding CachedBalance, StringFormat='${0:N2}'}" FontSize="12" HorizontalAlignment="Right" />
+                      <TextBlock Grid.Column="2" Text="{Binding Drift, StringFormat='Δ {0:N2}'}" FontSize="12" Foreground="#059669" HorizontalAlignment="Right" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </DockPanel>
+</UserControl>

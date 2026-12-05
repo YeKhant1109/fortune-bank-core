@@ -72,6 +72,25 @@ public sealed class ComplianceController(DbConnectionFactory db, AuditService au
         return Ok(new { kycId, status = kycStatus, accountStatus });
     }
 
+    [HttpGet("accounts/lookup")]
+    public async Task<ActionResult<CustomerAccountSummaryDto>> LookupAccount([FromQuery] string query, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return BadRequest(new { error = "Query is required." });
+
+        await using var conn = await db.OpenConnectionAsync(ct);
+        var result = await conn.QuerySingleOrDefaultAsync<CustomerAccountSummaryDto>(
+            """
+            SELECT c.id AS customer_id, a.id AS ledger_account_id, a.account_number,
+                   c.full_name, c.email, c.phone, c.kyc_status, a.status AS account_status, a.balance
+            FROM customers c
+            JOIN ledger_accounts a ON a.customer_id = c.id
+            WHERE a.account_number = @Q OR LOWER(c.email) = LOWER(@Q) OR c.phone = @Q;
+            """,
+            new { Q = query.Trim() });
+
+        return result is null ? NotFound(new { error = "Customer account not found." }) : Ok(result);
+    }
+
     [HttpPost("accounts/{accountNumber}/status")]
     public async Task<IActionResult> ToggleFreeze(string accountNumber, [FromBody] AccountFreezeRequest req, CancellationToken ct)
     {

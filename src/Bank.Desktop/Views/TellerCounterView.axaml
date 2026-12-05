@@ -1,0 +1,125 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Bank.Desktop.ViewModels"
+             xmlns:dto="using:Bank.Shared.Contracts"
+             x:Class="Bank.Desktop.Views.TellerCounterView"
+             x:DataType="vm:TellerCounterViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="18">
+      <!-- 1. Customer Search Bar -->
+      <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="16">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <TextBox Grid.Column="0"
+                   Text="{Binding SearchQuery}"
+                   PlaceholderText="Search by Account # (1000-0001), Email, or Phone" />
+          <Button Grid.Column="1"
+                  Content="Lookup Customer"
+                  Command="{Binding SearchCustomerCommand}"
+                  IsEnabled="{Binding !IsBusy}"
+                  Padding="16,8"
+                  Background="#0F172A"
+                  Foreground="White" />
+        </Grid>
+      </Border>
+
+      <!-- Status Feedback -->
+      <Border IsVisible="{Binding StatusBanner, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+              Background="#EFF6FF"
+              BorderBrush="#3B82F6"
+              BorderThickness="1"
+              CornerRadius="6"
+              Padding="12">
+        <TextBlock Text="{Binding StatusBanner}" Foreground="#1E3A8A" TextWrapping="Wrap" />
+      </Border>
+
+      <!-- 2. Customer Summary + Cash Operation Form -->
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="18" IsVisible="{Binding Customer, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <!-- Summary Card -->
+        <Border Grid.Column="0" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="18">
+          <StackPanel Spacing="8">
+            <TextBlock Text="Customer Ledger Profile" FontSize="15" FontWeight="SemiBold" Foreground="#0F172A" />
+            <Separator />
+            <TextBlock Text="{Binding Customer.FullName}" FontSize="20" FontWeight="Bold" Foreground="#0F172A" />
+            <TextBlock Text="{Binding Customer.AccountNumber, StringFormat='Account #: {0}'}" Foreground="#334155" />
+            <TextBlock Text="{Binding Customer.Email, StringFormat='Email: {0}'}" Foreground="#475569" />
+            <TextBlock Text="{Binding Customer.Phone, StringFormat='Phone: {0}'}" Foreground="#475569" />
+            <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,6,0,0">
+              <Border Background="#DBEAFE" CornerRadius="4" Padding="8,4">
+                <TextBlock Text="{Binding Customer.AccountStatus, StringFormat='Status: {0}'}" FontWeight="SemiBold" Foreground="#1D4ED8" />
+              </Border>
+              <Border Background="#F1F5F9" CornerRadius="4" Padding="8,4">
+                <TextBlock Text="{Binding Customer.KycStatus, StringFormat='KYC: {0}'}" Foreground="#334155" />
+              </Border>
+            </StackPanel>
+            <TextBlock Text="Available Ledger Balance" FontSize="12" Foreground="#64748B" Margin="0,12,0,0" />
+            <TextBlock Text="{Binding Customer.Balance, StringFormat='${0:N2}'}" FontSize="28" FontWeight="Bold" Foreground="#059669" />
+          </StackPanel>
+        </Border>
+
+        <!-- Deposit / Withdrawal Form -->
+        <Border Grid.Column="1" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="18">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Post Double-Entry Cash Transaction" FontSize="15" FontWeight="SemiBold" Foreground="#0F172A" />
+            <Separator />
+
+            <StackPanel Orientation="Horizontal" Spacing="18">
+              <RadioButton Content="Cash Deposit (Debit Vault / Credit Customer)"
+                           GroupName="CashType"
+                           IsChecked="{Binding IsDeposit}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="18">
+              <RadioButton Content="Cash Withdrawal (Debit Customer / Credit Vault)"
+                           GroupName="CashType"
+                           IsChecked="{Binding !IsDeposit}" />
+            </StackPanel>
+
+            <StackPanel Spacing="4">
+              <TextBlock Text="Amount (USD)" FontSize="12" Foreground="#475569" />
+              <TextBox Text="{Binding AmountInput}" PlaceholderText="e.g. 500.00" />
+            </StackPanel>
+
+            <StackPanel Spacing="4">
+              <TextBlock Text="Teller Reference / Narration" FontSize="12" Foreground="#475569" />
+              <TextBox Text="{Binding Description}" />
+            </StackPanel>
+
+            <CheckBox Content="I have counted physical cash and verified customer identity"
+                      IsChecked="{Binding IsConfirmed}" />
+
+            <Button Content="Commit Cash Transaction to Ledger"
+                    Command="{Binding SubmitCashOperationCommand}"
+                    IsEnabled="{Binding !IsBusy}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    Padding="12"
+                    Background="#059669"
+                    Foreground="White"
+                    FontWeight="SemiBold" />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- 3. Recent Teller Receipts -->
+      <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="16">
+        <StackPanel Spacing="10">
+          <TextBlock Text="Recent Teller Postings (Current Shift)" FontSize="14" FontWeight="SemiBold" Foreground="#0F172A" />
+          <ItemsControl ItemsSource="{Binding SessionReceipts}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="dto:TellerCashReceiptResponse">
+                <Border BorderBrush="#E2E8F0" BorderThickness="0,0,0,1" Padding="8">
+                  <Grid ColumnDefinitions="200,130,110,120,*">
+                    <TextBlock Grid.Column="0" Text="{Binding ReferenceCode}" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="1" Text="{Binding TxType}" />
+                    <TextBlock Grid.Column="2" Text="{Binding AccountNumber}" />
+                    <TextBlock Grid.Column="3" Text="{Binding Amount, StringFormat='${0:N2}'}" FontWeight="Bold" />
+                    <TextBlock Grid.Column="4" Text="{Binding VaultBalance, StringFormat='Vault: ${0:N2}'}" Foreground="#475569" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

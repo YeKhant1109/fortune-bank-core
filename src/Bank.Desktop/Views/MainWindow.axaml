@@ -1,22 +1,98 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Bank.Desktop.ViewModels"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="Bank.Desktop.Views.MainWindow"
         x:DataType="vm:MainViewModel"
-        Icon="/Assets/avalonia-logo.ico"
-        Title="Fortune Bank — Branch Workstation">
+        Title="{Binding WindowTitle}"
+        Width="1240"
+        Height="780"
+        MinWidth="1020"
+        MinHeight="660">
+  <Grid>
+    <!-- Unauthenticated: Full-screen BD-01 Employee Sign-In Gate -->
+    <ContentControl IsVisible="{Binding !IsAuthenticated}"
+                    Content="{Binding LoginVm}" />
 
-    <Design.DataContext>
-        <!-- This only sets the DataContext for the previewer in an IDE,
-             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
-        <vm:MainViewModel />
-    </Design.DataContext>
+    <!-- Authenticated: BD-02 Role-Aware Workspace Shell -->
+    <Grid IsVisible="{Binding IsAuthenticated}" ColumnDefinitions="250,*">
+      <!-- Left Role-Filtered Sidebar -->
+      <Border Grid.Column="0" Background="#0F172A" Padding="16">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,4,0,24">
+            <TextBlock Text="FORTUNE BANK" FontSize="20" FontWeight="Bold" Foreground="#38BDF8" />
+            <TextBlock Text="Branch Desk Workstation" FontSize="12" Foreground="#94A3B8" />
+            <Border Background="#1E293B" CornerRadius="6" Padding="10" Margin="0,12,0,0">
+              <StackPanel Spacing="2">
+                <TextBlock Text="{Binding EmployeeName}" FontWeight="SemiBold" Foreground="#F8FAFC" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding EmployeeRole}" FontSize="11" Foreground="#38BDF8" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
 
-    <TextBox Text="{Binding Greeting}"
-             HorizontalAlignment="Center"
-             VerticalAlignment="Center" />
+          <Button DockPanel.Dock="Bottom"
+                  Content="Sign Out (Revoke JWT)"
+                  Command="{Binding LogoutCommand}"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Padding="10"
+                  Background="#7F1D1D"
+                  Foreground="White" />
 
+          <StackPanel Spacing="8">
+            <Button Content="Teller Cash Counter"
+                    IsVisible="{Binding CanAccessTeller}"
+                    Command="{Binding NavigateTellerCommand}"
+                    Background="#1E293B"
+                    Foreground="#F8FAFC"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Left"
+                    Padding="12,10" />
+
+            <Button Content="KYC Verification Queue"
+                    IsVisible="{Binding CanAccessCompliance}"
+                    Command="{Binding NavigateKycCommand}"
+                    Background="#1E293B"
+                    Foreground="#F8FAFC"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Left"
+                    Padding="12,10" />
+
+            <Button Content="Account Freeze Control"
+                    IsVisible="{Binding CanAccessCompliance}"
+                    Command="{Binding NavigateFreezeCommand}"
+                    Background="#1E293B"
+                    Foreground="#F8FAFC"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Left"
+                    Padding="12,10" />
+
+            <Button Content="Audit &amp; Reconciliation"
+                    IsVisible="{Binding CanAccessAudit}"
+                    Command="{Binding NavigateAuditCommand}"
+                    Background="#1E293B"
+                    Foreground="#F8FAFC"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Left"
+                    Padding="12,10" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <!-- Right Content Area -->
+      <DockPanel Grid.Column="1" Background="#F8FAFC">
+        <Border DockPanel.Dock="Top"
+                Background="White"
+                BorderBrush="#E2E8F0"
+                BorderThickness="0,0,0,1"
+                Padding="24,14">
+          <TextBlock Text="{Binding ActiveSectionTitle}"
+                     FontSize="18"
+                     FontWeight="SemiBold"
+                     Foreground="#0F172A" />
+        </Border>
+
+        <ContentControl Content="{Binding CurrentPage}" Margin="24" />
+      </DockPanel>
+    </Grid>
+  </Grid>
 </Window>

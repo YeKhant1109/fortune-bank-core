@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Bank.Desktop.ViewModels"
+             x:Class="Bank.Desktop.Views.LoginView"
+             x:DataType="vm:LoginViewModel">
+  <Grid Background="#0F172A">
+    <Border Width="420"
+            Padding="32"
+            CornerRadius="12"
+            Background="#1E293B"
+            BorderBrush="#334155"
+            BorderThickness="1"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center">
+      <StackPanel Spacing="14">
+        <TextBlock Text="{Binding BrandHeading}"
+                   FontSize="24"
+                   FontWeight="Bold"
+                   Foreground="#F8FAFC" />
+        <TextBlock Text="Internal Branch Workstation — Employee Sign-In Gate"
+                   FontSize="13"
+                   Foreground="#94A3B8" />
+
+       <StackPanel Spacing="4" Margin="0,8,0,0">
+          <TextBlock Text="Core API URL" FontSize="12" Foreground="#CBD5E1" />
+          <TextBox Text="{Binding ApiBaseUrl}" Background="White" Foreground="#0F172A" PlaceholderText="http://localhost:5142" />
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+          <TextBlock Text="Employee Username" FontSize="12" Foreground="#CBD5E1" />
+          <TextBox Text="{Binding Username}" Background="White" Foreground="#0F172A" PlaceholderText="teller01 / compliance01 / admin01" />
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+          <TextBlock Text="Password" FontSize="12" Foreground="#CBD5E1" />
+          <TextBox Text="{Binding Password}" PasswordChar="•" Background="White" Foreground="#0F172A" PlaceholderText="Enter employee password" />
+        </StackPanel>
+
+        <Border IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                Background="#450A0A"
+                BorderBrush="#EF4444"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="10">
+          <TextBlock Text="{Binding ErrorMessage}" Foreground="#FCA5A5" TextWrapping="Wrap" />
+        </Border>
+
+        <Button Content="Sign In to Branch Desk"
+                Command="{Binding LoginCommand}"
+                IsEnabled="{Binding !IsBusy}"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center"
+                Padding="12"
+                FontWeight="SemiBold"
+                Background="#2563EB"
+                Foreground="White" />
+
+        <TextBlock Text="Dev accounts: teller01 | compliance01 | admin01 (Password123!)"
+                   FontSize="11"
+                   Foreground="#64748B"
+                   HorizontalAlignment="Center" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>
