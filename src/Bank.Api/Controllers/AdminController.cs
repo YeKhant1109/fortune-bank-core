@@ -214,4 +214,101 @@ public sealed class AdminController(DbConnectionFactory db, PasswordHasher hashe
 
         return Ok(overview);
     }
+
+    private sealed record AiCustomerHeaderRow(
+        Guid CustomerId,
+        Guid AccountId,
+        string AccountNumber,
+        string FullName,
+        string AccountStatus,
+        string KycStatus,
+        decimal Balance,
+        DateTime CreatedAtUtc);
+
+    [Authorize(Policy = "AnyBranchEmployeePolicy")]
+    [HttpGet("ai/accounts")]
+    public async Task<ActionResult<IReadOnlyList<AiAccountBriefDto>>> GetAiAccountsDirectory(CancellationToken ct)
+    {
+        await using var conn = await db.OpenConnectionAsync(ct);
+
+        // Strictly whitelisted columns: NEVER selects password_hash, pin_hash, email, phone, or national_id_number
+        var rows = (await conn.QueryAsync<AiAccountBriefDto>(
+            """
+            SELECT a.account_number, c.full_name, a.status AS account_status, c.kyc_status, a.balance
+            FROM customers c
+            JOIN ledger_accounts a ON a.customer_id = c.id
+            WHERE a.account_type = 'CUSTOMER'
+            ORDER BY a.account_number ASC
+            LIMIT 50;
+            """)).ToList();
+
+        return Ok(rows);
+    }
+
+    [Authorize(Policy = "AnyBranchEmployeePolicy")]
+    [HttpGet("ai/customer-context")]
+    public async Task<ActionResult<AiCustomerContextDto>> GetAiCustomerContext([FromQuery] string query, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(query))
+            return BadRequest(new { error = "Account number or customer name is required." });
+
+        var q = query.Trim();
+        await using var conn = await db.OpenConnectionAsync(ct);
+
+        var header = await conn.QuerySingleOrDefaultAsync<AiCustomerHeaderRow>(
+            """
+            SELECT c.id AS customer_id, a.id AS account_id, a.account_number,
+                   c.full_name, a.status AS account_status, c.kyc_status,
+                   a.balance, c.created_at AS created_at_utc
+            FROM customers c
+            JOIN ledger_accounts a ON a.customer_id = c.id
+            WHERE a.account_type = 'CUSTOMER'
+              AND (a.account_number = @ExactQ OR c.full_name ILIKE @LikeQ)
+            ORDER BY a.account_number ASC
+            LIMIT 1;
+            """,
+            new { ExactQ = q, LikeQ = $"%{q}%" });
+
+        if (header is null)
+            return NotFound(new { error = $"No customer account matched '{q}'." });
+
+        var transactions = (await conn.QueryAsync<TransactionItemDto>(
+            """
+            SELECT j.id AS journal_id, j.reference_code, j.tx_type, p.entry_type, p.amount,
+                   j.description, j.created_at AS created_at_utc
+            FROM ledger_postings p
+            JOIN transaction_journals j ON j.id = p.journal_id
+            WHERE p.ledger_account_id = @AccountId
+            ORDER BY j.created_at DESC
+            LIMIT 10;
+            """,
+            new { header.AccountId })).ToList();
+
+        // RBAC guardrail: only Compliance Officers & System Admins receive security audit events
+        var role = User.FindFirst("role")?.Value ?? string.Empty;
+        List<AiCustomerAuditEventDto> auditEvents = [];
+
+        if (role is "COMPLIANCE_OFFICER" or "SYSTEM_ADMIN")
+        {
+            auditEvents = (await conn.QueryAsync<AiCustomerAuditEventDto>(
+                """
+                SELECT action, actor_role, created_at AS created_at_utc
+                FROM security_audit_logs
+                WHERE target_id = @CustomerIdText OR target_id = @AccountNumber
+                ORDER BY id DESC
+                LIMIT 10;
+                """,
+                new { CustomerIdText = header.CustomerId.ToString(), header.AccountNumber })).ToList();
+        }
+
+        return Ok(new AiCustomerContextDto(
+            header.AccountNumber,
+            header.FullName,
+            header.AccountStatus,
+            header.KycStatus,
+            header.Balance,
+            header.CreatedAtUtc,
+            transactions,
+            auditEvents));
+    }
 }

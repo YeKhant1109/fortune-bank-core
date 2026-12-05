@@ -4,21 +4,20 @@
         x:Class="Bank.Desktop.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="{Binding WindowTitle}"
-        Width="1300"
-        Height="820"
-        MinWidth="1040"
+        Width="1320"
+        Height="830"
+        MinWidth="1060"
         MinHeight="680">
   <Grid>
     <!-- Unauthenticated: Full-Screen BD-01 Employee Sign-In Gate -->
     <ContentControl IsVisible="{Binding !IsAuthenticated}"
                     Content="{Binding LoginVm}" />
 
-    <!-- Authenticated: Upgraded BD-02 Modern Executive Shell -->
+    <!-- Authenticated: Theme-Aware Executive Shell -->
     <Grid IsVisible="{Binding IsAuthenticated}" ColumnDefinitions="264,*">
-      <!-- Midnight Navy Role-Filtered Sidebar -->
-      <Border Grid.Column="0" Background="#0B1220" Padding="16">
+      <!-- Midnight Navy Sidebar -->
+      <Border Grid.Column="0" Background="{DynamicResource SidebarBgBrush}" Padding="16">
         <DockPanel>
-          <!-- Brand & Employee Profile -->
           <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="4,6,4,22">
             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
               <Border Background="#D97706" CornerRadius="6" Width="28" Height="28">
@@ -31,7 +30,7 @@
               </StackPanel>
             </StackPanel>
 
-            <Border Background="#111C30" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,14,0,0">
+            <Border Background="{DynamicResource SidebarCardBrush}" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,14,0,0">
               <StackPanel Spacing="3">
                 <TextBlock Text="{Binding EmployeeName}" FontWeight="SemiBold" FontSize="13" Foreground="#F8FAFC" TextWrapping="Wrap" />
                 <Border Background="#1E293B" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left">
@@ -41,84 +40,73 @@
             </Border>
           </StackPanel>
 
-          <!-- Bottom Logout -->
           <Button DockPanel.Dock="Bottom"
-                  Content="Sign Out (Revoke Session)"
+                  Content="{Binding Loc.SignOut}"
                   Classes="btn-danger"
                   Command="{Binding LogoutCommand}"
                   HorizontalAlignment="Stretch"
                   HorizontalContentAlignment="Center" />
 
-          <!-- Navigation Links -->
           <StackPanel Spacing="6">
-            <TextBlock Text="WORKSPACE" FontSize="10" FontWeight="SemiBold" Foreground="#475569" Margin="10,0,0,4" />
+            <TextBlock Text="{Binding Loc.Workspace}" FontSize="10" FontWeight="SemiBold" Foreground="#64748B" Margin="10,0,0,4" />
 
-            <Button Content="Branch Overview"
-                    Classes="nav-item"
-                    Classes.active="{Binding IsOverviewActive}"
-                    Command="{Binding NavigateOverviewCommand}" />
+            <Button Content="{Binding Loc.NavOverview}" Classes="nav-item" Classes.active="{Binding IsOverviewActive}" Command="{Binding NavigateOverviewCommand}" />
+            <Button Content="{Binding Loc.NavTeller}" Classes="nav-item" Classes.active="{Binding IsTellerActive}" IsVisible="{Binding CanAccessTeller}" Command="{Binding NavigateTellerCommand}" />
+            <Button Content="{Binding Loc.NavKyc}" Classes="nav-item" Classes.active="{Binding IsKycActive}" IsVisible="{Binding CanAccessCompliance}" Command="{Binding NavigateKycCommand}" />
+            <Button Content="{Binding Loc.NavFreeze}" Classes="nav-item" Classes.active="{Binding IsFreezeActive}" IsVisible="{Binding CanAccessCompliance}" Command="{Binding NavigateFreezeCommand}" />
+            <Button Content="{Binding Loc.NavAudit}" Classes="nav-item" Classes.active="{Binding IsAuditActive}" IsVisible="{Binding CanAccessAudit}" Command="{Binding NavigateAuditCommand}" />
+            <Button Content="{Binding Loc.NavAi}" Classes="nav-item" Classes.active="{Binding IsAiActive}" Command="{Binding NavigateAiCommand}" />
 
-            <Button Content="Teller Cash Counter"
-                    Classes="nav-item"
-                    Classes.active="{Binding IsTellerActive}"
-                    IsVisible="{Binding CanAccessTeller}"
-                    Command="{Binding NavigateTellerCommand}" />
-
-            <Button Content="KYC Verification Queue"
-                    Classes="nav-item"
-                    Classes.active="{Binding IsKycActive}"
-                    IsVisible="{Binding CanAccessCompliance}"
-                    Command="{Binding NavigateKycCommand}" />
-
-            <Button Content="Account Freeze Control"
-                    Classes="nav-item"
-                    Classes.active="{Binding IsFreezeActive}"
-                    IsVisible="{Binding CanAccessCompliance}"
-                    Command="{Binding NavigateFreezeCommand}" />
-
-            <Button Content="Audit &amp; Reconciliation"
-                    Classes="nav-item"
-                    Classes.active="{Binding IsAuditActive}"
-                    IsVisible="{Binding CanAccessAudit}"
-                    Command="{Binding NavigateAuditCommand}" />
-
-            <TextBlock Text="ADMINISTRATION"
+            <TextBlock Text="{Binding Loc.Administration}"
                        IsVisible="{Binding IsSystemAdmin}"
                        FontSize="10"
                        FontWeight="SemiBold"
-                       Foreground="#475569"
+                       Foreground="#64748B"
                        Margin="10,14,0,4" />
 
-            <Button Content="Staff Management"
-                    Classes="nav-item"
-                    Classes.active="{Binding IsStaffActive}"
-                    IsVisible="{Binding IsSystemAdmin}"
-                    Command="{Binding NavigateStaffCommand}" />
+            <Button Content="{Binding Loc.NavStaff}" Classes="nav-item" Classes.active="{Binding IsStaffActive}" IsVisible="{Binding IsSystemAdmin}" Command="{Binding NavigateStaffCommand}" />
           </StackPanel>
         </DockPanel>
       </Border>
 
-      <!-- Soft Cool-Gray Workspace Canvas -->
-      <DockPanel Grid.Column="1" Background="#F1F5F9">
+      <!-- Workspace Canvas -->
+      <DockPanel Grid.Column="1" Background="{DynamicResource CanvasBrush}">
         <Border DockPanel.Dock="Top"
-                Background="#FFFFFF"
-                BorderBrush="#E2E8F0"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderSubtleBrush}"
                 BorderThickness="0,0,0,1"
-                Padding="26,16">
-          <Grid ColumnDefinitions="*,Auto">
+                Padding="24,14">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <TextBlock Grid.Column="0"
                        Text="{Binding ActiveSectionTitle}"
-                       FontSize="18"
-                       FontWeight="Bold"
-                       Foreground="#0F172A"
+                       Classes="h2"
                        VerticalAlignment="Center" />
-            <Border Grid.Column="1" Background="#ECFDF5" BorderBrush="#A7F3D0" BorderThickness="1" CornerRadius="16" Padding="12,4">
-              <TextBlock Text="Core Ledger Online" FontSize="12" FontWeight="SemiBold" Foreground="#047857" />
-            </Border>
+
+            <!-- Live Theme, Font Size & Language Switcher Bar -->
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <Button Content="{Binding Prefs.FontScaleLabel}"
+                      Classes="btn-secondary"
+                      ToolTip.Tip="Cycle Font Size (Small / Normal / Large)"
+                      Command="{Binding CycleFontScaleCommand}" />
+
+              <Button Content="{Binding Loc.LanguageToggleLabel}"
+                      Classes="btn-secondary"
+                      ToolTip.Tip="Switch English / Myanmar"
+                      Command="{Binding ToggleLanguageCommand}" />
+
+              <Button Content="{Binding Prefs.ThemeToggleLabel}"
+                      Classes="btn-secondary"
+                      ToolTip.Tip="Toggle Dark / Light Mode"
+                      Command="{Binding ToggleThemeCommand}" />
+
+              <Border Background="{DynamicResource BadgeActiveBgBrush}" CornerRadius="16" Padding="12,5" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Loc.LedgerOnline}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BadgeActiveFgBrush}" />
+              </Border>
+            </StackPanel>
           </Grid>
         </Border>
 
-        <ContentControl Content="{Binding CurrentPage}" Margin="26" />
+        <ContentControl Content="{Binding CurrentPage}" Margin="24" />
       </DockPanel>
     </Grid>
   </Grid>

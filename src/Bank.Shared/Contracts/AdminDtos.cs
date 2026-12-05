@@ -77,3 +77,28 @@ public sealed record BranchOverviewDto(
     int FrozenAccounts,
     long TotalJournalCount
 );
+
+public sealed record AiAccountBriefDto(
+    string AccountNumber,
+    string FullName,
+    string AccountStatus,
+    string KycStatus,
+    decimal Balance
+);
+
+public sealed record AiCustomerAuditEventDto(
+    string Action,
+    string ActorRole,
+    DateTime CreatedAtUtc
+);
+
+public sealed record AiCustomerContextDto(
+    string AccountNumber,
+    string FullName,
+    string AccountStatus,
+    string KycStatus,
+    decimal Balance,
+    DateTime CreatedAtUtc,
+    IReadOnlyList<TransactionItemDto> RecentTransactions,
+    IReadOnlyList<AiCustomerAuditEventDto> RecentAuditEvents
+);

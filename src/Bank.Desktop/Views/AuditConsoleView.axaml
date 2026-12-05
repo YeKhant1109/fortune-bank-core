@@ -19,14 +19,14 @@
       </StackPanel>
 
       <Border IsVisible="{Binding StatusBanner, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-              Background="#EFF6FF" BorderBrush="#3B82F6" BorderThickness="1" CornerRadius="6" Padding="10">
-        <TextBlock Text="{Binding StatusBanner}" Foreground="#1E3A8A" TextWrapping="Wrap" />
+              Background="{DynamicResource BannerBgBrush}" BorderBrush="#3B82F6" BorderThickness="1" CornerRadius="6" Padding="10">
+        <TextBlock Text="{Binding StatusBanner}" Foreground="{DynamicResource BannerTextBrush}" TextWrapping="Wrap" />
       </Border>
     </StackPanel>
 
     <Grid ColumnDefinitions="*,420" ColumnSpacing="16">
       <!-- Left: Immutable Audit Log Stream -->
-      <Border Grid.Column="0" Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12">
+      <Border Grid.Column="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
         <DockPanel>
           <TextBlock DockPanel.Dock="Top" Text="Immutable Security Audit Trail (Click a journal row to inspect)"
                      FontWeight="SemiBold" Margin="0,0,0,8" />
@@ -37,7 +37,7 @@
                   <TextBlock Grid.Column="0" Text="{Binding Id, StringFormat='#{0}'}" Foreground="#64748B" />
                   <TextBlock Grid.Column="1" Text="{Binding Action}" FontWeight="SemiBold" />
                   <TextBlock Grid.Column="2" Text="{Binding ActorRole}" Foreground="#0369A1" />
-                  <TextBlock Grid.Column="3" Text="{Binding TargetEntity}" Foreground="#475569" />
+                  <TextBlock Grid.Column="3" Text="{Binding TargetEntity}" Foreground="{DynamicResource TextMutedBrush}" />
                 </Grid>
               </DataTemplate>
             </ListBox.ItemTemplate>
@@ -49,7 +49,7 @@
       <ScrollViewer Grid.Column="1">
         <StackPanel Spacing="14">
           <!-- Journal Drill-Down -->
-          <Border Background="White" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="14">
+          <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="8" Padding="14">
             <StackPanel Spacing="8">
               <TextBlock Text="Double-Entry Journal Drill-Down" FontWeight="SemiBold" />
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
@@ -58,8 +58,8 @@
               </Grid>
 
               <StackPanel IsVisible="{Binding InspectedJournal, Converter={x:Static ObjectConverters.IsNotNull}}" Spacing="6" Margin="0,6,0,0">
-                <TextBlock Text="{Binding InspectedJournal.ReferenceCode}" FontWeight="Bold" Foreground="#0F172A" />
-                <TextBlock Text="{Binding InspectedJournal.Description}" Foreground="#475569" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding InspectedJournal.ReferenceCode}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                <TextBlock Text="{Binding InspectedJournal.Description}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" />
                 <ItemsControl ItemsSource="{Binding InspectedJournal.Postings}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="dto:LedgerPostingLineDto">
@@ -77,7 +77,7 @@
 
           <!-- Global Reconciliation Report (System Admin) -->
           <Border IsVisible="{Binding Reconciliation, Converter={x:Static ObjectConverters.IsNotNull}}"
-                  Background="White" BorderBrush="#10B981" BorderThickness="1" CornerRadius="8" Padding="14">
+                  Background="{DynamicResource SurfaceBrush}" BorderBrush="#10B981" BorderThickness="1" CornerRadius="8" Padding="14">
             <StackPanel Spacing="6">
               <TextBlock Text="Global Ledger Reconciliation Report" FontWeight="SemiBold" Foreground="#065F46" />
               <TextBlock Text="{Binding Reconciliation.TotalDebits, StringFormat='Total Debits:   ${0:N2}'}" />

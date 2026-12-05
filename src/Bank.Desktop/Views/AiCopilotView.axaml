@@ -1,0 +1,147 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Bank.Desktop.ViewModels"
+             x:Class="Bank.Desktop.Views.AiCopilotView"
+             x:DataType="vm:AiCopilotViewModel">
+  <DockPanel>
+    <!-- Header + Auto-Loaded Model Selector -->
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,14">
+      <StackPanel Grid.Column="0" Spacing="2">
+        <TextBlock Text="{Binding Loc.AiTitle}" Classes="h1" />
+        <TextBlock Text="{Binding Loc.AiSub}" Classes="muted" />
+      </StackPanel>
+
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <CheckBox Content="Local Ollama (11434)"
+                  IsChecked="{Binding UseLocalOllama}"
+                  IsEnabled="{Binding !IsBusy}" />
+        <ComboBox ItemsSource="{Binding AvailableModels}"
+                  SelectedItem="{Binding OllamaModel}"
+                  Width="165"
+                  IsEnabled="{Binding !IsBusy}" />
+        <Button Content="↻"
+                ToolTip.Tip="Reload installed Ollama models"
+                Classes="btn-secondary"
+                Command="{Binding RefreshModelsCommand}"
+                IsEnabled="{Binding !IsBusy}" />
+      </StackPanel>
+    </Grid>
+
+    <!-- Quick Prompt Chips (Locked while IsBusy) -->
+    <WrapPanel DockPanel.Dock="Top" ItemSpacing="8" LineSpacing="8" Margin="0,0,0,12">
+      <Button Content="Branch Liquidity Summary"
+              Classes="btn-chip"
+              IsEnabled="{Binding !IsBusy}"
+              Command="{Binding SendPromptCommand}"
+              CommandParameter="Branch liquidity and ledger summary" />
+      <Button Content="Audit &amp; Security Risk Scan"
+              Classes="btn-chip"
+              IsEnabled="{Binding !IsBusy}"
+              Command="{Binding SendPromptCommand}"
+              CommandParameter="Run audit security risk scan" />
+      <Button Content="Pending KYC &amp; Draft Notes"
+              Classes="btn-chip"
+              IsEnabled="{Binding !IsBusy}"
+              Command="{Binding SendPromptCommand}"
+              CommandParameter="Check pending KYC and draft compliance notes" />
+      <Button Content="Inspect Account 1000-0001"
+              Classes="btn-chip"
+              IsEnabled="{Binding !IsBusy}"
+              Command="{Binding SendPromptCommand}"
+              CommandParameter="Check account 1000-0001 balance, recent transactions, and risk status" />
+    </WrapPanel>
+
+    <!-- Bottom Input Bar (Swaps Ask AI -> Stop while generating) -->
+    <Border DockPanel.Dock="Bottom" Classes="card" Padding="12" Margin="0,12,0,0">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+        <TextBox Grid.Column="0"
+                 Text="{Binding PromptInput}"
+                 IsEnabled="{Binding !IsBusy}"
+                 PlaceholderText="Ask Fortune AI about balances, KYC backlog, audit failures, or compliance drafts..." />
+
+        <Panel Grid.Column="1">
+          <Button Content="{Binding Loc.AiSendBtn}"
+                  Classes="btn-primary"
+                  IsVisible="{Binding !IsBusy}"
+                  IsEnabled="{Binding !IsBusy}"
+                  Command="{Binding SendPromptCommand}" />
+
+          <Button Content="Stop"
+                  Classes="btn-danger"
+                  IsVisible="{Binding IsBusy}"
+                  Command="{Binding StopGenerationCommand}" />
+        </Panel>
+      </Grid>
+    </Border>
+
+    <!-- Chat Feed + Live Loading Overlay -->
+    <Border Classes="card">
+      <Grid>
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding Messages}" Margin="0,0,0,76">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ChatMessageItem">
+                <StackPanel Margin="0,6">
+                  <!-- User Bubble -->
+                  <Border IsVisible="{Binding IsUser}"
+                          Background="{DynamicResource AiUserBubbleBrush}"
+                          CornerRadius="12,12,2,12"
+                          Padding="14,10"
+                          MaxWidth="620"
+                          HorizontalAlignment="Right">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="{Binding Content}" Foreground="White" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Timestamp}" FontSize="10" Foreground="#CBD5E1" HorizontalAlignment="Right" />
+                    </StackPanel>
+                  </Border>
+
+                  <!-- AI Bubble -->
+                  <Border IsVisible="{Binding !IsUser}"
+                          Background="{DynamicResource AiBotBubbleBrush}"
+                          BorderBrush="{DynamicResource BorderSubtleBrush}"
+                          BorderThickness="1"
+                          CornerRadius="12,12,12,2"
+                          Padding="14,10"
+                          MaxWidth="720"
+                          HorizontalAlignment="Left">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="{Binding Sender}" FontSize="11" FontWeight="Bold" Foreground="#D97706" />
+                      <TextBlock Text="{Binding Content}" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                      <TextBlock Text="{Binding Timestamp}" FontSize="10" Foreground="{DynamicResource TextMutedBrush}" />
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+
+        <!-- Loading Card Overlay (Shown only while AI is generating) -->
+        <Border IsVisible="{Binding IsBusy}"
+                VerticalAlignment="Bottom"
+                Background="{DynamicResource BannerBgBrush}"
+                BorderBrush="{DynamicResource BannerBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="10"
+                Padding="14,12"
+                Margin="4">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+            <StackPanel Grid.Column="0" Spacing="6" VerticalAlignment="Center">
+              <TextBlock Text="{Binding LoadingText}"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource BannerTextBrush}"
+                         TextWrapping="Wrap" />
+              <ProgressBar IsIndeterminate="True" Height="4" />
+            </StackPanel>
+
+            <Button Grid.Column="1"
+                    Content="Stop Asking"
+                    Classes="btn-danger"
+                    VerticalAlignment="Center"
+                    Command="{Binding StopGenerationCommand}" />
+          </Grid>
+        </Border>
+      </Grid>
+    </Border>
+  </DockPanel>
+</UserControl>

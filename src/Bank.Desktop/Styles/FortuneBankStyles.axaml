@@ -1,77 +1,105 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
+  <!-- ==================== GLOBAL WINDOW & FONT FALLBACK ==================== -->
+  <Style Selector="Window">
+    <Setter Property="FontFamily" Value="Segoe UI, Myanmar Text, Inter, sans-serif" />
+    <Setter Property="FontSize" Value="{DynamicResource BodyFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+
   <!-- ==================== TYPOGRAPHY ==================== -->
   <Style Selector="TextBlock.h1">
-    <Setter Property="FontSize" Value="22" />
+    <Setter Property="FontSize" Value="{DynamicResource H1FontSize}" />
     <Setter Property="FontWeight" Value="Bold" />
-    <Setter Property="Foreground" Value="#0F172A" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
 
   <Style Selector="TextBlock.h2">
-    <Setter Property="FontSize" Value="15" />
+    <Setter Property="FontSize" Value="{DynamicResource H2FontSize}" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="#0F172A" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
 
   <Style Selector="TextBlock.muted">
-    <Setter Property="FontSize" Value="12" />
-    <Setter Property="Foreground" Value="#64748B" />
+    <Setter Property="FontSize" Value="{DynamicResource MutedFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
   </Style>
 
   <Style Selector="TextBlock.field-label">
-    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontSize" Value="{DynamicResource MutedFontSize}" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="#334155" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
   </Style>
 
   <Style Selector="TextBlock.kpi-value">
-    <Setter Property="FontSize" Value="26" />
+    <Setter Property="FontSize" Value="{DynamicResource KpiFontSize}" />
     <Setter Property="FontWeight" Value="Bold" />
-    <Setter Property="Foreground" Value="#0F172A" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
 
-  <!-- ==================== ELEVATED CARDS ==================== -->
+  <!-- ==================== MODERN ELEVATED CARDS ==================== -->
   <Style Selector="Border.card">
-    <Setter Property="Background" Value="#FFFFFF" />
-    <Setter Property="BorderBrush" Value="#E2E8F0" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="12" />
     <Setter Property="Padding" Value="20" />
-    <Setter Property="BoxShadow" Value="0 2 8 0 #0F172A12, 0 1 2 0 #0F172A0A" />
+    <Setter Property="BoxShadow" Value="0 2 10 0 #00000014" />
   </Style>
 
   <Style Selector="Border.kpi-card">
-    <Setter Property="Background" Value="#FFFFFF" />
-    <Setter Property="BorderBrush" Value="#E2E8F0" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="12" />
     <Setter Property="Padding" Value="18" />
-    <Setter Property="BoxShadow" Value="0 2 10 0 #0F172A10, 0 1 2 0 #0F172A08" />
+    <Setter Property="BoxShadow" Value="0 2 10 0 #00000014" />
   </Style>
 
   <Style Selector="Border.banner-info">
-    <Setter Property="Background" Value="#EFF6FF" />
-    <Setter Property="BorderBrush" Value="#93C5FD" />
+    <Setter Property="Background" Value="{DynamicResource BannerBgBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BannerBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="Padding" Value="12,10" />
   </Style>
 
+  <!-- ==================== GLOBAL LIST ALIGNMENT FIX ==================== -->
+  <Style Selector="ListBox">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+
+  <Style Selector="ListBoxItem">
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Padding" Value="12,10" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Margin" Value="0,2" />
+  </Style>
+
   <!-- ==================== MODERN INPUTS ==================== -->
   <Style Selector="TextBox">
+    <Setter Property="Background" Value="{DynamicResource InputBgBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="Padding" Value="10,8" />
+    <Setter Property="FontSize" Value="{DynamicResource BodyFontSize}" />
   </Style>
 
   <Style Selector="ComboBox">
+    <Setter Property="Background" Value="{DynamicResource InputBgBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="Padding" Value="10,8" />
+    <Setter Property="FontSize" Value="{DynamicResource BodyFontSize}" />
   </Style>
 
   <!-- ==================== ACTION BUTTONS ==================== -->
   <Style Selector="Button.btn-primary">
-    <Setter Property="Background" Value="#0F172A" />
+    <Setter Property="Background" Value="#2563EB" />
     <Setter Property="Foreground" Value="#FFFFFF" />
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="Padding" Value="16,10" />
@@ -79,7 +107,7 @@
     <Setter Property="Cursor" Value="Hand" />
   </Style>
   <Style Selector="Button.btn-primary:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#1E293B" />
+    <Setter Property="Background" Value="#1D4ED8" />
     <Setter Property="Foreground" Value="#FFFFFF" />
   </Style>
 
@@ -123,18 +151,29 @@
   </Style>
 
   <Style Selector="Button.btn-secondary">
-    <Setter Property="Background" Value="#FFFFFF" />
-    <Setter Property="Foreground" Value="#0F172A" />
-    <Setter Property="BorderBrush" Value="#CBD5E1" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Padding" Value="14,9" />
+    <Setter Property="Padding" Value="12,8" />
     <Setter Property="FontWeight" Value="Medium" />
     <Setter Property="Cursor" Value="Hand" />
   </Style>
   <Style Selector="Button.btn-secondary:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#F1F5F9" />
-    <Setter Property="Foreground" Value="#0F172A" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="Button.btn-chip">
+    <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="Padding" Value="12,6" />
+    <Setter Property="FontSize" Value="{DynamicResource MutedFontSize}" />
+    <Setter Property="Cursor" Value="Hand" />
   </Style>
 
   <!-- ==================== SIDEBAR NAVIGATION ==================== -->

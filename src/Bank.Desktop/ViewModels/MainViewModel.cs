@@ -10,6 +10,7 @@ namespace Bank.Desktop.ViewModels;
 public partial class MainViewModel : ViewModelBase
 {
     private readonly BranchApiClient _api = new();
+    private AiCopilotViewModel? _aiCopilotVm;
 
     [ObservableProperty] private bool _isAuthenticated;
     [ObservableProperty] private string _employeeName = string.Empty;
@@ -28,6 +29,7 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] private bool _isFreezeActive;
     [ObservableProperty] private bool _isAuditActive;
     [ObservableProperty] private bool _isStaffActive;
+    [ObservableProperty] private bool _isAiActive;
 
     public string WindowTitle => $"{DomainConstants.BankBrandName} — Branch Workstation";
     public LoginViewModel LoginVm { get; }
@@ -60,6 +62,7 @@ public partial class MainViewModel : ViewModelBase
         IsFreezeActive = tab == "freeze";
         IsAuditActive = tab == "audit";
         IsStaffActive = tab == "staff";
+        IsAiActive = tab == "ai";
     }
 
     private void NavigateByKey(string key)
@@ -71,6 +74,7 @@ public partial class MainViewModel : ViewModelBase
             case "freeze": NavigateFreeze(); break;
             case "audit": NavigateAudit(); break;
             case "staff": NavigateStaff(); break;
+            case "ai": NavigateAi(); break;
             default: NavigateOverview(); break;
         }
     }
@@ -137,8 +141,29 @@ public partial class MainViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private void NavigateAi()
+    {
+        SetActiveTab("ai");
+        ActiveSectionTitle = "BD-08 • Smart AI Copilot";
+        _aiCopilotVm ??= new AiCopilotViewModel(_api);
+        CurrentPage = _aiCopilotVm;
+    }
+
+    [RelayCommand]
+    private void ToggleTheme() => Prefs.ToggleTheme();
+
+    [RelayCommand]
+    private void CycleFontScale() => Prefs.CycleFontScale();
+
+    [RelayCommand]
+    private void ToggleLanguage() => Loc.ToggleLanguage();
+
+    [RelayCommand]
     private async Task LogoutAsync()
     {
+        _aiCopilotVm?.CancelActiveRequest();
+        _aiCopilotVm = null;
+
         await _api.LogoutAsync();
 
         IsAuthenticated = false;

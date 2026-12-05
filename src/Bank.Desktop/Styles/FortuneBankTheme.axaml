@@ -1,0 +1,62 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Dynamic Font Scale Tokens (Updated at runtime by UiPreferencesService) -->
+  <x:Double x:Key="BodyFontSize">14</x:Double>
+  <x:Double x:Key="MutedFontSize">12</x:Double>
+  <x:Double x:Key="H2FontSize">16</x:Double>
+  <x:Double x:Key="H1FontSize">22</x:Double>
+  <x:Double x:Key="KpiFontSize">26</x:Double>
+
+  <ResourceDictionary.ThemeDictionaries>
+    <!-- LIGHT MODE -->
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="CanvasBrush" Color="#F1F5F9" />
+      <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="SurfaceAltBrush" Color="#F8FAFC" />
+      <SolidColorBrush x:Key="BorderSubtleBrush" Color="#E2E8F0" />
+      <SolidColorBrush x:Key="TextPrimaryBrush" Color="#0F172A" />
+      <SolidColorBrush x:Key="TextSecondaryBrush" Color="#334155" />
+      <SolidColorBrush x:Key="TextMutedBrush" Color="#64748B" />
+      <SolidColorBrush x:Key="InputBgBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="BannerBgBrush" Color="#EFF6FF" />
+      <SolidColorBrush x:Key="BannerBorderBrush" Color="#93C5FD" />
+      <SolidColorBrush x:Key="BannerTextBrush" Color="#1E3A8A" />
+      <SolidColorBrush x:Key="SidebarBgBrush" Color="#0B1220" />
+      <SolidColorBrush x:Key="SidebarCardBrush" Color="#111C30" />
+      <SolidColorBrush x:Key="BadgeActiveBgBrush" Color="#DCFCE7" />
+      <SolidColorBrush x:Key="BadgeActiveFgBrush" Color="#166534" />
+      <SolidColorBrush x:Key="BadgeInactiveBgBrush" Color="#FEE2E2" />
+      <SolidColorBrush x:Key="BadgeInactiveFgBrush" Color="#991B1B" />
+      <SolidColorBrush x:Key="BadgeRoleBgBrush" Color="#E0F2FE" />
+      <SolidColorBrush x:Key="BadgeRoleFgBrush" Color="#0369A1" />
+      <SolidColorBrush x:Key="AiUserBubbleBrush" Color="#1E293B" />
+      <SolidColorBrush x:Key="AiBotBubbleBrush" Color="#F8FAFC" />
+    </ResourceDictionary>
+
+    <!-- DARK MODE -->
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="CanvasBrush" Color="#0B1120" />
+      <SolidColorBrush x:Key="SurfaceBrush" Color="#111827" />
+      <SolidColorBrush x:Key="SurfaceAltBrush" Color="#1E293B" />
+      <SolidColorBrush x:Key="BorderSubtleBrush" Color="#273549" />
+      <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F8FAFC" />
+      <SolidColorBrush x:Key="TextSecondaryBrush" Color="#CBD5E1" />
+      <SolidColorBrush x:Key="TextMutedBrush" Color="#94A3B8" />
+      <SolidColorBrush x:Key="InputBgBrush" Color="#0F172A" />
+      <SolidColorBrush x:Key="BannerBgBrush" Color="#172554" />
+      <SolidColorBrush x:Key="BannerBorderBrush" Color="#1D4ED8" />
+      <SolidColorBrush x:Key="BannerTextBrush" Color="#BFDBFE" />
+      <SolidColorBrush x:Key="SidebarBgBrush" Color="#060A14" />
+      <SolidColorBrush x:Key="SidebarCardBrush" Color="#0F172A" />
+      <SolidColorBrush x:Key="BadgeActiveBgBrush" Color="#064E3B" />
+      <SolidColorBrush x:Key="BadgeActiveFgBrush" Color="#6EE7B7" />
+      <SolidColorBrush x:Key="BadgeInactiveBgBrush" Color="#7F1D1D" />
+      <SolidColorBrush x:Key="BadgeInactiveFgBrush" Color="#FCA5A5" />
+      <SolidColorBrush x:Key="BadgeRoleBgBrush" Color="#0C4A6E" />
+      <SolidColorBrush x:Key="BadgeRoleFgBrush" Color="#7DD3FC" />
+      <SolidColorBrush x:Key="AiUserBubbleBrush" Color="#2563EB" />
+      <SolidColorBrush x:Key="AiBotBubbleBrush" Color="#1E293B" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

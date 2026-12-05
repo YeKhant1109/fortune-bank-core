@@ -114,6 +114,14 @@ public sealed class BranchApiClient
         PostAsync<ToggleEmployeeStatusRequest, JsonElement>(
             $"/{DomainConstants.Routes.AdminPrefix}/employees/{employeeId}/status", req);
 
+    // --- BD-08: Sanitized Smart AI Read-Only Context ---
+    public Task<ApiResult<List<AiAccountBriefDto>>> GetAiAccountsDirectoryAsync() =>
+        GetAsync<List<AiAccountBriefDto>>($"/{DomainConstants.Routes.AdminPrefix}/ai/accounts");
+
+    public Task<ApiResult<AiCustomerContextDto>> GetAiCustomerContextAsync(string query) =>
+        GetAsync<AiCustomerContextDto>(
+            $"/{DomainConstants.Routes.AdminPrefix}/ai/customer-context?query={Uri.EscapeDataString(query.Trim())}");
+
     // --- Shared Request Helpers ---
     private async Task<ApiResult<T>> GetAsync<T>(string relativePath)
     {

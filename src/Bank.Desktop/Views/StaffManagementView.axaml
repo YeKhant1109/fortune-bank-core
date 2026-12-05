@@ -5,15 +5,15 @@
              x:Class="Bank.Desktop.Views.StaffManagementView"
              x:DataType="vm:StaffManagementViewModel">
   <DockPanel>
-    <!-- Top Bar -->
+    <!-- Top Header -->
     <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,16">
-      <Grid ColumnDefinitions="*,Auto">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
         <StackPanel Grid.Column="0" Spacing="2">
-          <TextBlock Text="Staff Access &amp; Role Provisioning" Classes="h1" />
-          <TextBlock Text="Provision new branch personnel or revoke workstation access immediately." Classes="muted" />
+          <TextBlock Text="{Binding Loc.StaffHeading}" Classes="h1" />
+          <TextBlock Text="{Binding Loc.StaffSub}" Classes="muted" />
         </StackPanel>
         <Button Grid.Column="1"
-                Content="Refresh Directory"
+                Content="{Binding Loc.RefreshDir}"
                 Classes="btn-secondary"
                 Command="{Binding LoadEmployeesCommand}"
                 IsEnabled="{Binding !IsBusy}"
@@ -22,40 +22,85 @@
 
       <Border Classes="banner-info"
               IsVisible="{Binding StatusBanner, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <TextBlock Text="{Binding StatusBanner}" Foreground="#1E3A8A" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding StatusBanner}" Foreground="{DynamicResource BannerTextBrush}" TextWrapping="Wrap" />
       </Border>
     </StackPanel>
 
-    <!-- Two-Column Workspace -->
-    <Grid ColumnDefinitions="*,380" ColumnSpacing="18">
-      <!-- Left: Employee Directory -->
+    <!-- Two-Column Responsive Layout -->
+    <Grid ColumnDefinitions="*,360" ColumnSpacing="18">
+      <!-- Left: Pixel-Aligned Employee Directory -->
       <Border Grid.Column="0" Classes="card">
         <DockPanel>
-          <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
-            <TextBlock Grid.Column="0" Text="Active &amp; Inactive Branch Employees" Classes="h2" VerticalAlignment="Center" />
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,14">
+            <TextBlock Grid.Column="0" Text="{Binding Loc.ActiveInactiveTitle}" Classes="h2" VerticalAlignment="Center" />
             <Button Grid.Column="1"
-                    Content="Toggle Selected Active / Inactive"
+                    Content="{Binding Loc.ToggleStatusBtn}"
                     Classes="btn-danger"
                     Command="{Binding ToggleSelectedStatusCommand}"
                     IsEnabled="{Binding !IsBusy}" />
           </Grid>
 
-          <!-- Column Headers -->
-          <Grid DockPanel.Dock="Top" ColumnDefinitions="130,*,160,90" Margin="10,0,10,6">
-            <TextBlock Grid.Column="0" Text="USERNAME" FontSize="11" FontWeight="SemiBold" Foreground="#64748B" />
-            <TextBlock Grid.Column="1" Text="FULL NAME" FontSize="11" FontWeight="SemiBold" Foreground="#64748B" />
-            <TextBlock Grid.Column="2" Text="ROLE" FontSize="11" FontWeight="SemiBold" Foreground="#64748B" />
-            <TextBlock Grid.Column="3" Text="STATUS" FontSize="11" FontWeight="SemiBold" Foreground="#64748B" />
-          </Grid>
+          <!-- Table Header (Matches ListBoxItem Padding="12,10" + ColumnDefinitions) -->
+          <Border DockPanel.Dock="Top"
+                  Background="{DynamicResource SurfaceAltBrush}"
+                  BorderBrush="{DynamicResource BorderSubtleBrush}"
+                  BorderThickness="1"
+                  CornerRadius="8"
+                  Padding="12,9"
+                  Margin="0,0,0,6">
+            <Grid ColumnDefinitions="130,*,165,95" ColumnSpacing="12">
+              <TextBlock Grid.Column="0" Text="{Binding Loc.ColUsername}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Grid.Column="1" Text="{Binding Loc.ColFullName}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Grid.Column="2" Text="{Binding Loc.ColRole}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Grid.Column="3" Text="{Binding Loc.ColStatus}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" />
+            </Grid>
+          </Border>
 
+          <!-- Stretched Rows -->
           <ListBox ItemsSource="{Binding Employees}" SelectedItem="{Binding SelectedEmployee}">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="dto:EmployeeSummaryDto">
-                <Grid ColumnDefinitions="130,*,160,90" Margin="4,6">
-                  <TextBlock Grid.Column="0" Text="{Binding Username}" FontWeight="SemiBold" Foreground="#0F172A" />
-                  <TextBlock Grid.Column="1" Text="{Binding FullName}" Foreground="#334155" />
-                  <TextBlock Grid.Column="2" Text="{Binding Role}" FontSize="12" Foreground="#0369A1" FontWeight="SemiBold" />
-                  <TextBlock Grid.Column="3" Text="{Binding IsActive}" FontWeight="Bold" Foreground="#059669" />
+                <Grid ColumnDefinitions="130,*,165,95" ColumnSpacing="12">
+                  <TextBlock Grid.Column="0"
+                             Text="{Binding Username}"
+                             FontWeight="SemiBold"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             VerticalAlignment="Center"
+                             TextTrimming="CharacterEllipsis" />
+
+                  <TextBlock Grid.Column="1"
+                             Text="{Binding FullName}"
+                             Foreground="{DynamicResource TextSecondaryBrush}"
+                             VerticalAlignment="Center"
+                             TextTrimming="CharacterEllipsis" />
+
+                  <Border Grid.Column="2"
+                          Background="{DynamicResource BadgeRoleBgBrush}"
+                          CornerRadius="6"
+                          Padding="8,3"
+                          HorizontalAlignment="Left"
+                          VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Role}"
+                               FontSize="11"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource BadgeRoleFgBrush}" />
+                  </Border>
+
+                  <!-- Active / Inactive Pill Badges -->
+                  <Panel Grid.Column="3" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Border IsVisible="{Binding IsActive}"
+                            Background="{DynamicResource BadgeActiveBgBrush}"
+                            CornerRadius="12"
+                            Padding="10,3">
+                      <TextBlock Text="Active" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeActiveFgBrush}" />
+                    </Border>
+                    <Border IsVisible="{Binding !IsActive}"
+                            Background="{DynamicResource BadgeInactiveBgBrush}"
+                            CornerRadius="12"
+                            Padding="10,3">
+                      <TextBlock Text="Inactive" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BadgeInactiveFgBrush}" />
+                    </Border>
+                  </Panel>
                 </Grid>
               </DataTemplate>
             </ListBox.ItemTemplate>
@@ -63,11 +108,11 @@
         </DockPanel>
       </Border>
 
-      <!-- Right: Provision New Employee Form -->
+      <!-- Right: Provision New Employee Card -->
       <Border Grid.Column="1" Classes="card" VerticalAlignment="Top">
         <StackPanel Spacing="12">
-          <TextBlock Text="Provision New Employee" Classes="h2" />
-          <TextBlock Text="Passwords are hashed with Argon2id and logged to security_audit_logs." Classes="muted" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Loc.ProvisionTitle}" Classes="h2" />
+          <TextBlock Text="{Binding Loc.ProvisionSub}" Classes="muted" TextWrapping="Wrap" />
           <Separator />
 
           <StackPanel Spacing="4">
@@ -92,7 +137,7 @@
                       HorizontalAlignment="Stretch" />
           </StackPanel>
 
-          <Button Content="Create Employee Account"
+          <Button Content="{Binding Loc.CreateEmpBtn}"
                   Classes="btn-gold"
                   Command="{Binding CreateEmployeeCommand}"
                   IsEnabled="{Binding !IsBusy}"
