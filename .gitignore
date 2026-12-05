@@ -481,28 +481,16 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 
-.env
-appsettings.Development.json
-
 # Environment variables and private configuration
 .env
+**/.env
+appsettings.Development.json
 **/appsettings.Development.json
 
 # Build output
 **/bin/
 **/obj/
 
-# Visual Studio
-.vs/
-
-# Private configuration
-.env
-**/appsettings.Development.json
-
-# Build files
-**/bin/
-**/obj/
-
-# IDE
+# IDE files
 .vs/
 .idea/

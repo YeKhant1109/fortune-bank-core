@@ -1,0 +1,142 @@
+using Bank.Api.Data;
+using Bank.Api.Security;
+using Bank.Api.Services;
+using Bank.Shared.Constants;
+using Bank.Shared.Contracts;
+using Dapper;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Npgsql;
+
+namespace Bank.Api.Controllers;
+
+[ApiController]
+[Route(DomainConstants.Routes.AdminPrefix)]
+public sealed class AdminController(DbConnectionFactory db, PasswordHasher hasher, AuditService audit) : ControllerBase
+{
+    private Guid CurrentEmployeeId => Guid.Parse(User.FindFirst("sub")!.Value);
+
+    [Authorize(Policy = DomainConstants.Policies.ComplianceOfficer)] // Compliance Officer (read) + System Admin
+    [HttpGet("audit-logs")]
+    public async Task<ActionResult<IReadOnlyList<AuditLogItemDto>>> GetAuditLogs([FromQuery] int limit = 100, CancellationToken ct = default)
+    {
+        await using var conn = await db.OpenConnectionAsync(ct);
+        var rows = (await conn.QueryAsync<AuditLogItemDto>(
+            """
+            SELECT id, actor_id, actor_role, action, target_entity, target_id, ip_address,
+                   metadata::text AS metadata_json, created_at AS created_at_utc
+            FROM security_audit_logs
+            ORDER BY id DESC
+            LIMIT @Limit;
+            """,
+            new { Limit = Math.Clamp(limit, 1, 500) })).ToList();
+
+        return Ok(rows);
+    }
+
+    [Authorize(Policy = DomainConstants.Policies.ComplianceOfficer)]
+    [HttpGet("journals/{journalId:guid}")]
+    public async Task<ActionResult<JournalDetailDto>> GetJournalDetail(Guid journalId, CancellationToken ct)
+    {
+        await using var conn = await db.OpenConnectionAsync(ct);
+        var journal = await conn.QuerySingleOrDefaultAsync<dynamic>(
+            "SELECT id, reference_code, tx_type, description, initiated_by_actor_id, actor_type, created_at FROM transaction_journals WHERE id = @Id;",
+            new { Id = journalId });
+
+        if (journal is null) return NotFound();
+
+        var postings = (await conn.QueryAsync<LedgerPostingLineDto>(
+            """
+            SELECT a.account_number, a.account_type, p.entry_type, p.amount
+            FROM ledger_postings p
+            JOIN ledger_accounts a ON a.id = p.ledger_account_id
+            WHERE p.journal_id = @Id
+            ORDER BY p.entry_type DESC;
+            """,
+            new { Id = journalId })).ToList();
+
+        return Ok(new JournalDetailDto(
+            (Guid)journal.id, (string)journal.reference_code, (string)journal.tx_type,
+            (string)journal.description, (Guid)journal.initiated_by_actor_id,
+            (string)journal.actor_type, (DateTime)journal.created_at, postings));
+    }
+
+    [Authorize(Policy = DomainConstants.Policies.SystemAdmin)]
+    [HttpGet("reconciliation")]
+    public async Task<ActionResult<ReconciliationReportDto>> RunReconciliation(CancellationToken ct)
+    {
+        await using var conn = await db.OpenConnectionAsync(ct);
+
+        var totals = await conn.QuerySingleAsync<(decimal TotalDebits, decimal TotalCredits, decimal NetDiff)>(
+            """
+            SELECT
+                COALESCE(SUM(CASE WHEN entry_type = 'DEBIT'  THEN amount ELSE 0 END), 0.00),
+                COALESCE(SUM(CASE WHEN entry_type = 'CREDIT' THEN amount ELSE 0 END), 0.00),
+                COALESCE(SUM(CASE WHEN entry_type = 'DEBIT'  THEN amount ELSE -amount END), 0.00)
+            FROM ledger_postings;
+            """);
+
+        var accounts = (await conn.QueryAsync<AccountDriftDto>(
+            """
+            SELECT
+                a.account_number,
+                a.account_type,
+                a.balance AS cached_balance,
+                COALESCE(SUM(
+                    CASE
+                        WHEN a.account_type = 'SYSTEM_VAULT' AND p.entry_type = 'DEBIT'  THEN  p.amount
+                        WHEN a.account_type = 'SYSTEM_VAULT' AND p.entry_type = 'CREDIT' THEN -p.amount
+                        WHEN a.account_type = 'CUSTOMER'     AND p.entry_type = 'CREDIT' THEN  p.amount
+                        WHEN a.account_type = 'CUSTOMER'     AND p.entry_type = 'DEBIT'  THEN -p.amount
+                        ELSE 0
+                    END
+                ), 0.00) AS computed_balance,
+                a.balance - COALESCE(SUM(
+                    CASE
+                        WHEN a.account_type = 'SYSTEM_VAULT' AND p.entry_type = 'DEBIT'  THEN  p.amount
+                        WHEN a.account_type = 'SYSTEM_VAULT' AND p.entry_type = 'CREDIT' THEN -p.amount
+                        WHEN a.account_type = 'CUSTOMER'     AND p.entry_type = 'CREDIT' THEN  p.amount
+                        WHEN a.account_type = 'CUSTOMER'     AND p.entry_type = 'DEBIT'  THEN -p.amount
+                        ELSE 0
+                    END
+                ), 0.00) AS drift
+            FROM ledger_accounts a
+            LEFT JOIN ledger_postings p ON p.ledger_account_id = a.id
+            GROUP BY a.id, a.account_number, a.account_type, a.balance
+            ORDER BY a.account_number;
+            """)).ToList();
+
+        var balanced = totals.NetDiff == 0.00m && accounts.All(a => a.Drift == 0.00m);
+        return Ok(new ReconciliationReportDto(totals.TotalDebits, totals.TotalCredits, totals.NetDiff, balanced, accounts));
+    }
+
+    [Authorize(Policy = DomainConstants.Policies.SystemAdmin)]
+    [HttpPost("employees")]
+    public async Task<IActionResult> CreateEmployee([FromBody] CreateEmployeeRequest req, CancellationToken ct)
+    {
+        var allowedRoles = new[] { "BRANCH_TELLER", "COMPLIANCE_OFFICER", "SYSTEM_ADMIN" };
+        if (!allowedRoles.Contains(req.Role))
+            return BadRequest(new { error = "Role must be BRANCH_TELLER, COMPLIANCE_OFFICER, or SYSTEM_ADMIN." });
+
+        await using var conn = await db.OpenConnectionAsync(ct);
+        try
+        {
+            var empId = Guid.NewGuid();
+            await conn.ExecuteAsync(
+                """
+                INSERT INTO bank_employees (id, username, full_name, password_hash, role, is_active)
+                VALUES (@Id, @Username, @FullName, @Hash, @Role, TRUE);
+                """,
+                new { Id = empId, Username = req.Username.Trim().ToLowerInvariant(), FullName = req.FullName.Trim(), Hash = hasher.Hash(req.Password), Role = req.Role });
+
+            await audit.LogAsync(CurrentEmployeeId, "SYSTEM_ADMIN", "EMPLOYEE_CREATED", "bank_employees", empId.ToString(),
+                HttpContext.Connection.RemoteIpAddress?.ToString(), new { req.Username, req.Role });
+
+            return Created(string.Empty, new { id = empId, req.Username, req.Role });
+        }
+        catch (PostgresException ex) when (ex.SqlState == "23505")
+        {
+            return Conflict(new { error = "Employee username already exists." });
+        }
+    }
+}

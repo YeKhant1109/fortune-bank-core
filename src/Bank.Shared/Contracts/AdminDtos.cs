@@ -1,0 +1,56 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace Bank.Shared.Contracts;
+
+public sealed record CreateEmployeeRequest(
+    [Required, MaxLength(80)] string Username,
+    [Required, MaxLength(150)] string FullName,
+    [Required, MinLength(8), MaxLength(100)] string Password,
+    [Required] string Role
+);
+
+public sealed record AuditLogItemDto(
+    long Id,
+    Guid? ActorId,
+    string ActorRole,
+    string Action,
+    string TargetEntity,
+    string? TargetId,
+    string? IpAddress,
+    string MetadataJson,
+    DateTime CreatedAtUtc
+);
+
+public sealed record LedgerPostingLineDto(
+    string AccountNumber,
+    string AccountType,
+    string EntryType,
+    decimal Amount
+);
+
+public sealed record JournalDetailDto(
+    Guid JournalId,
+    string ReferenceCode,
+    string TxType,
+    string Description,
+    Guid InitiatedByActorId,
+    string ActorType,
+    DateTime CreatedAtUtc,
+    IReadOnlyList<LedgerPostingLineDto> Postings
+);
+
+public sealed record AccountDriftDto(
+    string AccountNumber,
+    string AccountType,
+    decimal CachedBalance,
+    decimal ComputedBalance,
+    decimal Drift
+);
+
+public sealed record ReconciliationReportDto(
+    decimal TotalDebits,
+    decimal TotalCredits,
+    decimal NetDifference,
+    bool IsBalanced,
+    IReadOnlyList<AccountDriftDto> Accounts
+);
