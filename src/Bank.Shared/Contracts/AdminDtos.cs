@@ -54,3 +54,26 @@ public sealed record ReconciliationReportDto(
     bool IsBalanced,
     IReadOnlyList<AccountDriftDto> Accounts
 );
+
+public sealed record EmployeeSummaryDto(
+    Guid Id,
+    string Username,
+    string FullName,
+    string Role,
+    bool IsActive,
+    DateTime CreatedAtUtc
+);
+
+public sealed record ToggleEmployeeStatusRequest(
+    bool IsActive
+);
+
+public sealed record BranchOverviewDto(
+    decimal VaultCashBalance,
+    decimal TotalCustomerDeposits,
+    int TotalCustomers,
+    int ActiveAccounts,
+    int PendingKycCount,
+    int FrozenAccounts,
+    long TotalJournalCount
+);

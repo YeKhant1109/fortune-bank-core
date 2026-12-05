@@ -139,4 +139,79 @@ public sealed class AdminController(DbConnectionFactory db, PasswordHasher hashe
             return Conflict(new { error = "Employee username already exists." });
         }
     }
+
+    [Authorize(Policy = DomainConstants.Policies.SystemAdmin)]
+    [HttpGet("employees")]
+    public async Task<ActionResult<IReadOnlyList<EmployeeSummaryDto>>> GetEmployees(CancellationToken ct)
+    {
+        await using var conn = await db.OpenConnectionAsync(ct);
+        var rows = (await conn.QueryAsync<EmployeeSummaryDto>(
+            """
+            SELECT id, username, full_name, role, is_active, created_at AS created_at_utc
+            FROM bank_employees
+            ORDER BY created_at DESC;
+            """)).ToList();
+
+        return Ok(rows);
+    }
+
+    [Authorize(Policy = DomainConstants.Policies.SystemAdmin)]
+    [HttpPost("employees/{employeeId:guid}/status")]
+    public async Task<IActionResult> ToggleEmployeeStatus(
+        Guid employeeId,
+        [FromBody] ToggleEmployeeStatusRequest req,
+        CancellationToken ct)
+    {
+        if (employeeId == CurrentEmployeeId && !req.IsActive)
+            return BadRequest(new { error = "Safety guardrail: You cannot deactivate your own admin account." });
+
+        await using var conn = await db.OpenConnectionAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+
+        var affected = await conn.ExecuteAsync(
+            "UPDATE bank_employees SET is_active = @IsActive WHERE id = @Id;",
+            new { req.IsActive, Id = employeeId }, tx);
+
+        if (affected == 0)
+        {
+            await tx.RollbackAsync(ct);
+            return NotFound(new { error = "Employee not found." });
+        }
+
+        await audit.LogAsync(
+            CurrentEmployeeId,
+            "SYSTEM_ADMIN",
+            req.IsActive ? "EMPLOYEE_ACTIVATED" : "EMPLOYEE_DEACTIVATED",
+            "bank_employees",
+            employeeId.ToString(),
+            HttpContext.Connection.RemoteIpAddress?.ToString(),
+            new { req.IsActive },
+            conn,
+            tx);
+
+        await tx.CommitAsync(ct);
+        return Ok(new { employeeId, isActive = req.IsActive });
+    }
+
+    [Authorize(Policy = "AnyBranchEmployeePolicy")]
+    [HttpGet("overview")]
+    public async Task<ActionResult<BranchOverviewDto>> GetBranchOverview(CancellationToken ct)
+    {
+        await using var conn = await db.OpenConnectionAsync(ct);
+
+        var overview = await conn.QuerySingleAsync<BranchOverviewDto>(
+            """
+            SELECT
+                COALESCE((SELECT balance FROM ledger_accounts WHERE account_number = @VaultNo), 0.00) AS vault_cash_balance,
+                COALESCE((SELECT SUM(balance) FROM ledger_accounts WHERE account_type = 'CUSTOMER'), 0.00) AS total_customer_deposits,
+                (SELECT COUNT(*) FROM customers)::int AS total_customers,
+                (SELECT COUNT(*) FROM ledger_accounts WHERE account_type = 'CUSTOMER' AND status = 'ACTIVE')::int AS active_accounts,
+                (SELECT COUNT(*) FROM kyc_verifications WHERE status = 'PENDING')::int AS pending_kyc_count,
+                (SELECT COUNT(*) FROM ledger_accounts WHERE account_type = 'CUSTOMER' AND status = 'FROZEN')::int AS frozen_accounts,
+                (SELECT COUNT(*) FROM transaction_journals)::bigint AS total_journal_count;
+            """,
+            new { VaultNo = DomainConstants.CashVaultAccountNumber });
+
+        return Ok(overview);
+    }
 }

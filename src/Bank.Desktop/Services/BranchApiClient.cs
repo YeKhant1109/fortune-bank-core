@@ -99,6 +99,21 @@ public sealed class BranchApiClient
     public Task<ApiResult<ReconciliationReportDto>> RunReconciliationAsync() =>
         GetAsync<ReconciliationReportDto>($"/{DomainConstants.Routes.AdminPrefix}/reconciliation");
 
+        // --- BD-00: Branch Executive Overview ---
+    public Task<ApiResult<BranchOverviewDto>> GetBranchOverviewAsync() =>
+        GetAsync<BranchOverviewDto>($"/{DomainConstants.Routes.AdminPrefix}/overview");
+
+    // --- BD-07: Staff Management (SYSTEM_ADMIN) ---
+    public Task<ApiResult<List<EmployeeSummaryDto>>> GetEmployeesAsync() =>
+        GetAsync<List<EmployeeSummaryDto>>($"/{DomainConstants.Routes.AdminPrefix}/employees");
+
+    public Task<ApiResult<JsonElement>> CreateEmployeeAsync(CreateEmployeeRequest req) =>
+        PostAsync<CreateEmployeeRequest, JsonElement>($"/{DomainConstants.Routes.AdminPrefix}/employees", req);
+
+    public Task<ApiResult<JsonElement>> ToggleEmployeeStatusAsync(Guid employeeId, ToggleEmployeeStatusRequest req) =>
+        PostAsync<ToggleEmployeeStatusRequest, JsonElement>(
+            $"/{DomainConstants.Routes.AdminPrefix}/employees/{employeeId}/status", req);
+
     // --- Shared Request Helpers ---
     private async Task<ApiResult<T>> GetAsync<T>(string relativePath)
     {

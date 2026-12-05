@@ -4,94 +4,121 @@
         x:Class="Bank.Desktop.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="{Binding WindowTitle}"
-        Width="1240"
-        Height="780"
-        MinWidth="1020"
-        MinHeight="660">
+        Width="1300"
+        Height="820"
+        MinWidth="1040"
+        MinHeight="680">
   <Grid>
-    <!-- Unauthenticated: Full-screen BD-01 Employee Sign-In Gate -->
+    <!-- Unauthenticated: Full-Screen BD-01 Employee Sign-In Gate -->
     <ContentControl IsVisible="{Binding !IsAuthenticated}"
                     Content="{Binding LoginVm}" />
 
-    <!-- Authenticated: BD-02 Role-Aware Workspace Shell -->
-    <Grid IsVisible="{Binding IsAuthenticated}" ColumnDefinitions="250,*">
-      <!-- Left Role-Filtered Sidebar -->
-      <Border Grid.Column="0" Background="#0F172A" Padding="16">
+    <!-- Authenticated: Upgraded BD-02 Modern Executive Shell -->
+    <Grid IsVisible="{Binding IsAuthenticated}" ColumnDefinitions="264,*">
+      <!-- Midnight Navy Role-Filtered Sidebar -->
+      <Border Grid.Column="0" Background="#0B1220" Padding="16">
         <DockPanel>
-          <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,4,0,24">
-            <TextBlock Text="FORTUNE BANK" FontSize="20" FontWeight="Bold" Foreground="#38BDF8" />
-            <TextBlock Text="Branch Desk Workstation" FontSize="12" Foreground="#94A3B8" />
-            <Border Background="#1E293B" CornerRadius="6" Padding="10" Margin="0,12,0,0">
-              <StackPanel Spacing="2">
-                <TextBlock Text="{Binding EmployeeName}" FontWeight="SemiBold" Foreground="#F8FAFC" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding EmployeeRole}" FontSize="11" Foreground="#38BDF8" />
+          <!-- Brand & Employee Profile -->
+          <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="4,6,4,22">
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <Border Background="#D97706" CornerRadius="6" Width="28" Height="28">
+                <TextBlock Text="F" FontWeight="Black" FontSize="16" Foreground="White"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel>
+                <TextBlock Text="FORTUNE BANK" FontSize="17" FontWeight="Bold" Foreground="#F8FAFC" />
+                <TextBlock Text="BRANCH DESK • INTERNAL" FontSize="10" Foreground="#F59E0B" FontWeight="SemiBold" />
+              </StackPanel>
+            </StackPanel>
+
+            <Border Background="#111C30" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,14,0,0">
+              <StackPanel Spacing="3">
+                <TextBlock Text="{Binding EmployeeName}" FontWeight="SemiBold" FontSize="13" Foreground="#F8FAFC" TextWrapping="Wrap" />
+                <Border Background="#1E293B" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left">
+                  <TextBlock Text="{Binding EmployeeRole}" FontSize="10" FontWeight="SemiBold" Foreground="#38BDF8" />
+                </Border>
               </StackPanel>
             </Border>
           </StackPanel>
 
+          <!-- Bottom Logout -->
           <Button DockPanel.Dock="Bottom"
-                  Content="Sign Out (Revoke JWT)"
+                  Content="Sign Out (Revoke Session)"
+                  Classes="btn-danger"
                   Command="{Binding LogoutCommand}"
                   HorizontalAlignment="Stretch"
-                  HorizontalContentAlignment="Center"
-                  Padding="10"
-                  Background="#7F1D1D"
-                  Foreground="White" />
+                  HorizontalContentAlignment="Center" />
 
-          <StackPanel Spacing="8">
+          <!-- Navigation Links -->
+          <StackPanel Spacing="6">
+            <TextBlock Text="WORKSPACE" FontSize="10" FontWeight="SemiBold" Foreground="#475569" Margin="10,0,0,4" />
+
+            <Button Content="Branch Overview"
+                    Classes="nav-item"
+                    Classes.active="{Binding IsOverviewActive}"
+                    Command="{Binding NavigateOverviewCommand}" />
+
             <Button Content="Teller Cash Counter"
+                    Classes="nav-item"
+                    Classes.active="{Binding IsTellerActive}"
                     IsVisible="{Binding CanAccessTeller}"
-                    Command="{Binding NavigateTellerCommand}"
-                    Background="#1E293B"
-                    Foreground="#F8FAFC"
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Left"
-                    Padding="12,10" />
+                    Command="{Binding NavigateTellerCommand}" />
 
             <Button Content="KYC Verification Queue"
+                    Classes="nav-item"
+                    Classes.active="{Binding IsKycActive}"
                     IsVisible="{Binding CanAccessCompliance}"
-                    Command="{Binding NavigateKycCommand}"
-                    Background="#1E293B"
-                    Foreground="#F8FAFC"
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Left"
-                    Padding="12,10" />
+                    Command="{Binding NavigateKycCommand}" />
 
             <Button Content="Account Freeze Control"
+                    Classes="nav-item"
+                    Classes.active="{Binding IsFreezeActive}"
                     IsVisible="{Binding CanAccessCompliance}"
-                    Command="{Binding NavigateFreezeCommand}"
-                    Background="#1E293B"
-                    Foreground="#F8FAFC"
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Left"
-                    Padding="12,10" />
+                    Command="{Binding NavigateFreezeCommand}" />
 
             <Button Content="Audit &amp; Reconciliation"
+                    Classes="nav-item"
+                    Classes.active="{Binding IsAuditActive}"
                     IsVisible="{Binding CanAccessAudit}"
-                    Command="{Binding NavigateAuditCommand}"
-                    Background="#1E293B"
-                    Foreground="#F8FAFC"
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Left"
-                    Padding="12,10" />
+                    Command="{Binding NavigateAuditCommand}" />
+
+            <TextBlock Text="ADMINISTRATION"
+                       IsVisible="{Binding IsSystemAdmin}"
+                       FontSize="10"
+                       FontWeight="SemiBold"
+                       Foreground="#475569"
+                       Margin="10,14,0,4" />
+
+            <Button Content="Staff Management"
+                    Classes="nav-item"
+                    Classes.active="{Binding IsStaffActive}"
+                    IsVisible="{Binding IsSystemAdmin}"
+                    Command="{Binding NavigateStaffCommand}" />
           </StackPanel>
         </DockPanel>
       </Border>
 
-      <!-- Right Content Area -->
-      <DockPanel Grid.Column="1" Background="#F8FAFC">
+      <!-- Soft Cool-Gray Workspace Canvas -->
+      <DockPanel Grid.Column="1" Background="#F1F5F9">
         <Border DockPanel.Dock="Top"
-                Background="White"
+                Background="#FFFFFF"
                 BorderBrush="#E2E8F0"
                 BorderThickness="0,0,0,1"
-                Padding="24,14">
-          <TextBlock Text="{Binding ActiveSectionTitle}"
-                     FontSize="18"
-                     FontWeight="SemiBold"
-                     Foreground="#0F172A" />
+                Padding="26,16">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Grid.Column="0"
+                       Text="{Binding ActiveSectionTitle}"
+                       FontSize="18"
+                       FontWeight="Bold"
+                       Foreground="#0F172A"
+                       VerticalAlignment="Center" />
+            <Border Grid.Column="1" Background="#ECFDF5" BorderBrush="#A7F3D0" BorderThickness="1" CornerRadius="16" Padding="12,4">
+              <TextBlock Text="Core Ledger Online" FontSize="12" FontWeight="SemiBold" Foreground="#047857" />
+            </Border>
+          </Grid>
         </Border>
 
-        <ContentControl Content="{Binding CurrentPage}" Margin="24" />
+        <ContentControl Content="{Binding CurrentPage}" Margin="26" />
       </DockPanel>
     </Grid>
   </Grid>

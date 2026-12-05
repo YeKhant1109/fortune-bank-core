@@ -9,5 +9,6 @@
 
   <Application.Styles>
     <Fluent2Theme />
+    <StyleInclude Source="avares://Bank.Desktop/Styles/FortuneBankStyles.axaml" />
   </Application.Styles>
 </Application>

@@ -1,0 +1,93 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Bank.Desktop.ViewModels"
+             x:Class="Bank.Desktop.Views.OverviewView"
+             x:DataType="vm:OverviewViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="20">
+      <!-- Welcome Header -->
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="0" Spacing="4">
+          <TextBlock Text="{Binding EmployeeName, StringFormat='Welcome back, {0}'}" Classes="h1" />
+          <TextBlock Text="Live Fortune Bank branch liquidity, compliance queue, and ledger snapshot." Classes="muted" />
+        </StackPanel>
+        <Button Grid.Column="1"
+                Content="Refresh Live Metrics"
+                Classes="btn-secondary"
+                Command="{Binding RefreshMetricsCommand}"
+                IsEnabled="{Binding !IsBusy}"
+                VerticalAlignment="Center" />
+      </Grid>
+
+      <Border Classes="banner-info"
+              IsVisible="{Binding StatusBanner, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <TextBlock Text="{Binding StatusBanner}" Foreground="#1E3A8A" />
+      </Border>
+
+      <!-- 4-Column Executive KPI Grid -->
+      <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="16"
+            IsVisible="{Binding Metrics, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Border Grid.Column="0" Classes="kpi-card">
+          <StackPanel Spacing="6">
+            <TextBlock Text="BRANCH VAULT (GL-CASH-VAULT-001)" FontSize="11" FontWeight="SemiBold" Foreground="#64748B" />
+            <TextBlock Text="{Binding Metrics.VaultCashBalance, StringFormat='${0:N2}'}" Classes="kpi-value" Foreground="#059669" />
+            <TextBlock Text="Physical cash asset balance" Classes="muted" />
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Column="1" Classes="kpi-card">
+          <StackPanel Spacing="6">
+            <TextBlock Text="TOTAL CUSTOMER DEPOSITS" FontSize="11" FontWeight="SemiBold" Foreground="#64748B" />
+            <TextBlock Text="{Binding Metrics.TotalCustomerDeposits, StringFormat='${0:N2}'}" Classes="kpi-value" Foreground="#0F172A" />
+            <TextBlock Text="{Binding Metrics.ActiveAccounts, StringFormat='{}{0} active retail accounts'}" Classes="muted" />
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Column="2" Classes="kpi-card">
+          <StackPanel Spacing="6">
+            <TextBlock Text="PENDING KYC QUEUE" FontSize="11" FontWeight="SemiBold" Foreground="#64748B" />
+            <TextBlock Text="{Binding Metrics.PendingKycCount}" Classes="kpi-value" Foreground="#D97706" />
+            <TextBlock Text="{Binding Metrics.TotalCustomers, StringFormat='Out of {0} registered customers'}" Classes="muted" />
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Column="3" Classes="kpi-card">
+          <StackPanel Spacing="6">
+            <TextBlock Text="FROZEN ACCOUNTS" FontSize="11" FontWeight="SemiBold" Foreground="#64748B" />
+            <TextBlock Text="{Binding Metrics.FrozenAccounts}" Classes="kpi-value" Foreground="#DC2626" />
+            <TextBlock Text="{Binding Metrics.TotalJournalCount, StringFormat='{}{0} total ledger journals'}" Classes="muted" />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Role-Filtered Quick Launch Card -->
+      <Border Classes="card">
+        <StackPanel Spacing="14">
+          <TextBlock Text="Quick Operational Actions" Classes="h2" />
+          <WrapPanel Orientation="Horizontal" ItemSpacing="12" LineSpacing="12">
+            <Button Content="Open Teller Cash Counter"
+                    Classes="btn-success"
+                    IsVisible="{Binding CanAccessTeller}"
+                    Command="{Binding GoTellerCommand}" />
+            <Button Content="Review KYC Queue"
+                    Classes="btn-gold"
+                    IsVisible="{Binding CanAccessCompliance}"
+                    Command="{Binding GoKycCommand}" />
+            <Button Content="Manage Account Holds"
+                    Classes="btn-danger"
+                    IsVisible="{Binding CanAccessCompliance}"
+                    Command="{Binding GoFreezeCommand}" />
+            <Button Content="Audit &amp; Ledger Balance Check"
+                    Classes="btn-primary"
+                    IsVisible="{Binding CanAccessCompliance}"
+                    Command="{Binding GoAuditCommand}" />
+            <Button Content="Manage Branch Staff"
+                    Classes="btn-secondary"
+                    IsVisible="{Binding IsSystemAdmin}"
+                    Command="{Binding GoStaffCommand}" />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
