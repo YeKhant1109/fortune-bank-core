@@ -493,4 +493,15 @@ appsettings.Development.json
 
 # IDE files
 .vs/
-.idea/
+.idea/# Android / Gradle (Bank.Mobile)
+src/Bank.Mobile/.gradle/
+src/Bank.Mobile/.idea/
+src/Bank.Mobile/local.properties
+src/Bank.Mobile/build/
+src/Bank.Mobile/app/build/
+src/Bank.Mobile/.kotlin/
+*.iml
+*.apk
+*.aab
+*.jks
+*.keystore
