@@ -69,4 +69,7 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.9.5")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
     implementation("androidx.compose.material:material-icons-extended")
+
+    // Pure-Java QR Code Generator for Fortune QR (MMQR-style receive)
+    implementation("com.google.zxing:core:3.5.3")
 }

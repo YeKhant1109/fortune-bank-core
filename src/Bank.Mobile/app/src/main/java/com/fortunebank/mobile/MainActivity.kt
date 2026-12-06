@@ -1,3 +1,4 @@
+
 package com.fortunebank.mobile
 
 import android.os.Bundle
@@ -18,6 +19,7 @@ import com.fortunebank.mobile.viewmodel.RetailViewModel
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         setContent {
             FortuneBankTheme {
                 FortuneBankMobileApp()
@@ -32,7 +34,10 @@ fun FortuneBankMobileApp(vm: RetailViewModel = viewModel()) {
     val nav = rememberNavController()
 
     if (state.isCheckingSession) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
             CircularProgressIndicator()
         }
         return
@@ -40,70 +45,171 @@ fun FortuneBankMobileApp(vm: RetailViewModel = viewModel()) {
 
     LaunchedEffect(state.isAuthenticated) {
         if (state.isAuthenticated) {
-            nav.navigate("dashboard") { popUpTo(0) { inclusive = true } }
+            nav.navigate("dashboard") {
+                popUpTo(0) { inclusive = true }
+            }
         } else {
-            nav.navigate("login") { popUpTo(0) { inclusive = true } }
+            nav.navigate("login") {
+                popUpTo(0) { inclusive = true }
+            }
         }
     }
 
-    NavHost(navController = nav, startDestination = if (state.isAuthenticated) "dashboard" else "login") {
+    NavHost(
+        navController = nav,
+        startDestination = if (state.isAuthenticated) "dashboard" else "login"
+    ) {
+
         composable("login") {
             LoginScreen(
                 state = state,
-                onLogin = { url, user, pwd -> vm.login(url, user, pwd) },
+                onLogin = { url, user, pwd ->
+                    vm.login(url, user, pwd)
+                },
                 onGoRegister = {
                     vm.clearMessages()
                     nav.navigate("register")
                 }
             )
         }
+
         composable("register") {
             RegisterScreen(
                 state = state,
                 onRegister = { url, name, email, phone, pwd, pin, nrc ->
                     vm.register(url, name, email, phone, pwd, pin, nrc)
                 },
-                onBackToLogin = { nav.popBackStack() }
+                onBackToLogin = {
+                    nav.popBackStack()
+                }
             )
         }
+
         composable("dashboard") {
             DashboardScreen(
                 state = state,
-                onRefresh = { vm.refreshDashboard() },
-                onToggleHideBalance = { vm.toggleHideBalance() },
+                onRefresh = {
+                    vm.refreshDashboard()
+                },
+                onToggleHideBalance = {
+                    vm.toggleHideBalance()
+                },
                 onOpenTransfer = {
                     vm.resetTransferFlow()
                     nav.navigate("transfer")
                 },
-                onOpenTransactions = { nav.navigate("transactions") },
-                onLogout = { vm.logout() }
+                onOpenTransactions = {
+                    nav.navigate("transactions")
+                },
+                onOpenProfile = {
+                    vm.clearMessages()
+                    nav.navigate("profile")
+                },
+                onOpenBillPay = {
+                    vm.resetTransferFlow()
+                    nav.navigate("billpay")
+                },
+                onOpenReceiveQr = {
+                    nav.navigate("receiveqr")
+                },
+                onLogout = {
+                    vm.logout()
+                }
             )
         }
+
         composable("transfer") {
             TransferScreen(
                 state = state,
-                onBack = { nav.popBackStack() },
-                onLookup = { vm.lookupRecipient(it) },
+                onBack = {
+                    nav.popBackStack()
+                },
+                onLookup = {
+                    vm.lookupRecipient(it)
+                },
                 onConfirmTransfer = { acc, amt, desc, pin ->
                     vm.submitP2PTransfer(acc, amt, desc, pin) {
                         nav.navigate("receipt") {
-                            popUpTo("dashboard") { inclusive = false }
+                            popUpTo("dashboard") {
+                                inclusive = false
+                            }
                         }
                     }
                 }
             )
         }
+
+        composable("profile") {
+            ProfileEditScreen(
+                state = state,
+                onBack = {
+                    nav.popBackStack()
+                },
+                onLoadProfile = {
+                    vm.loadProfile()
+                },
+                onSubmitProfileChange = { name, phone, addr, nrc, photo, nrcPhoto, reason ->
+                    vm.submitProfileEdit(
+                        name,
+                        phone,
+                        addr,
+                        nrc,
+                        photo,
+                        nrcPhoto,
+                        reason
+                    )
+                },
+                onChangePin = { oldPin, newPin ->
+                    vm.changePin(oldPin, newPin)
+                }
+            )
+        }
+
+        composable("billpay") {
+            MyanmarBillPayScreen(
+                state = state,
+                onBack = {
+                    nav.popBackStack()
+                },
+                onPay = { cat, biller, target, amt, pin ->
+                    vm.submitBillPayment(cat, biller, target, amt, pin) {
+                        nav.navigate("receipt") {
+                            popUpTo("dashboard") {
+                                inclusive = false
+                            }
+                        }
+                    }
+                }
+            )
+        }
+
+        composable("receiveqr") {
+            ReceiveQrScreen(
+                state = state,
+                onBack = {
+                    nav.popBackStack()
+                }
+            )
+        }
+
         composable("receipt") {
             ReceiptScreen(
                 receipt = state.lastReceipt,
-                onDone = { nav.popBackStack("dashboard", inclusive = false) }
+                onDone = {
+                    nav.popBackStack("dashboard", inclusive = false)
+                }
             )
         }
+
         composable("transactions") {
             TransactionsScreen(
                 state = state,
-                onBack = { nav.popBackStack() },
-                onRefresh = { vm.loadAllTransactions() }
+                onBack = {
+                    nav.popBackStack()
+                },
+                onRefresh = {
+                    vm.loadAllTransactions()
+                }
             )
         }
     }

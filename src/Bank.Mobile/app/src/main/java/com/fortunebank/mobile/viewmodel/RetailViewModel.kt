@@ -26,7 +26,8 @@ data class RetailUiState(
     val verifiedRecipient: RecipientLookupResponse? = null,
     val pendingIdempotencyKey: String? = null,
     val lastReceipt: TransferReceiptResponse? = null,
-    val hideBalance: Boolean = false
+    val hideBalance: Boolean = false,
+    val profile: CustomerProfileDto? = null
 )
 
 class RetailViewModel(application: Application) : AndroidViewModel(application) {
@@ -266,10 +267,13 @@ class RetailViewModel(application: Application) : AndroidViewModel(application) 
                     }
                     onSuccess()
                 } else {
-                    if (res.code() == 401 && apiClient.parseError(res).contains("revoked", true)) {
-                        forceLocalSignOut("Session revoked. Please sign in again.")
+                    val errMsg = apiClient.parseError(res)
+                    if (res.code() == 401 && (errMsg.contains("revoked", true) || errMsg.startsWith("Request failed"))) {
+                        // Empty-body 401 from ASP.NET JWT middleware = expired token
+                        forceLocalSignOut("Session expired. Please sign in again.")
                     } else {
-                        _uiState.update { it.copy(isLoading = false, errorMessage = apiClient.parseError(res)) }
+                        // Shows the real JSON error (e.g., "Invalid 6-digit transaction PIN.")
+                        _uiState.update { it.copy(isLoading = false, errorMessage = errMsg) }
                     }
                 }
             } catch (e: Exception) {
@@ -301,6 +305,113 @@ class RetailViewModel(application: Application) : AndroidViewModel(application) 
                 isCheckingSession = false,
                 errorMessage = reason
             )
+        }
+    }
+
+    fun loadProfile() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            try {
+                val res = apiClient.service().getProfile()
+                if (res.isSuccessful && res.body() != null) {
+                    _uiState.update { it.copy(profile = res.body(), isLoading = false) }
+                } else {
+                    _uiState.update { it.copy(isLoading = false, errorMessage = apiClient.parseError(res)) }
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isLoading = false, errorMessage = "Could not load profile: ${e.localizedMessage}") }
+            }
+        }
+    }
+
+    fun submitProfileEdit(
+        fullName: String,
+        phone: String,
+        address: String,
+        nationalId: String,
+        newPhotoBase64: String?,
+        nrcPhotoBase64: String?,
+        reason: String
+    ) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, infoMessage = null) }
+            try {
+                val req = SubmitProfileChangeRequest(
+                    fullName = fullName.trim(),
+                    phone = phone.trim(),
+                    address = address.trim(),
+                    nationalIdNumber = nationalId.trim(),
+                    newPhotoBase64 = newPhotoBase64,
+                    nrcPhotoBase64 = nrcPhotoBase64,
+                    reason = reason.ifBlank { "Customer profile update" }
+                )
+                val res = apiClient.service().submitProfileChange(req)
+                if (res.isSuccessful) {
+                    fetchDashboardInternal(silent = true)
+                    loadProfile()
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            infoMessage = "Submitted! Visit/wait for Fortune Bank compliance approval to re-activate your account."
+                        )
+                    }
+                } else {
+                    _uiState.update { it.copy(isLoading = false, errorMessage = apiClient.parseError(res)) }
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isLoading = false, errorMessage = "Upload failed: ${e.localizedMessage}") }
+            }
+        }
+    }
+
+    fun changePin(currentPin: String, newPin: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null, infoMessage = null) }
+            try {
+                val res = apiClient.service().changePin(ChangePinRequest(currentPin, newPin))
+                if (res.isSuccessful) {
+                    _uiState.update { it.copy(isLoading = false, infoMessage = "6-digit transaction PIN updated.") }
+                } else {
+                    _uiState.update { it.copy(isLoading = false, errorMessage = apiClient.parseError(res)) }
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isLoading = false, errorMessage = "PIN change error: ${e.localizedMessage}") }
+            }
+        }
+    }
+
+    fun submitBillPayment(
+        category: String,
+        billerCode: String,
+        referenceTarget: String,
+        amountText: String,
+        pin: String,
+        onSuccess: () -> Unit
+    ) {
+        val amount = runCatching { BigDecimal(amountText.trim()) }.getOrNull()
+        if (amount == null || amount <= BigDecimal.ZERO) {
+            _uiState.update { it.copy(errorMessage = "Enter a valid positive amount.") }
+            return
+        }
+        val idemKey = _uiState.value.pendingIdempotencyKey ?: UUID.randomUUID().toString()
+        _uiState.update { it.copy(pendingIdempotencyKey = idemKey, isLoading = true, errorMessage = null) }
+
+        viewModelScope.launch {
+            try {
+                val res = apiClient.service().payMyanmarBill(
+                    idemKey,
+                    BillPaymentRequest(category, billerCode, referenceTarget.trim(), amount, pin)
+                )
+                if (res.isSuccessful && res.body() != null) {
+                    fetchDashboardInternal(silent = true)
+                    _uiState.update { it.copy(lastReceipt = res.body(), pendingIdempotencyKey = null, isLoading = false) }
+                    onSuccess()
+                } else {
+                    _uiState.update { it.copy(isLoading = false, errorMessage = apiClient.parseError(res)) }
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isLoading = false, errorMessage = "Network error. Safe to retry (Idempotency protected).") }
+            }
         }
     }
 }

@@ -102,3 +102,28 @@ public sealed record AiCustomerContextDto(
     IReadOnlyList<TransactionItemDto> RecentTransactions,
     IReadOnlyList<AiCustomerAuditEventDto> RecentAuditEvents
 );
+
+public sealed record ProfileChangeQueueItemDto(
+    Guid RequestId,
+    Guid CustomerId,
+    string AccountNumber,
+    string CurrentFullName,
+    string RequestedFullName,
+    string CurrentPhone,
+    string RequestedPhone,
+    string CurrentAddress,
+    string RequestedAddress,
+    string CurrentNationalId,
+    string RequestedNationalId,
+    string? CurrentPhotoBase64,
+    string? NewPhotoBase64,
+    string? NrcPhotoBase64,
+    string Reason,
+    string Status,
+    DateTime CreatedAtUtc
+);
+
+public sealed record ReviewProfileChangeRequest(
+    bool Approve,
+    string ReviewNote
+);

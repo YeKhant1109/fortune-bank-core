@@ -1,0 +1,100 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Bank.Desktop.ViewModels"
+             xmlns:dto="using:Bank.Shared.Contracts"
+             x:Class="Bank.Desktop.Views.ProfileReviewView"
+             x:DataType="vm:ProfileReviewViewModel">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,16">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="0" Spacing="2">
+          <TextBlock Text="Profile Re-Verification &amp; Photo Inspection" Classes="h1" />
+          <TextBlock Text="Compare current vs. requested customer identity changes and inspect uploaded photos before restoring ACTIVE status." Classes="muted" />
+        </StackPanel>
+        <Button Grid.Column="1" Content="Refresh Queue" Classes="btn-secondary" Command="{Binding LoadQueueCommand}" IsEnabled="{Binding !IsBusy}" />
+      </Grid>
+
+      <Border Classes="banner-info" IsVisible="{Binding StatusBanner, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <TextBlock Text="{Binding StatusBanner}" Foreground="{DynamicResource BannerTextBrush}" TextWrapping="Wrap" />
+      </Border>
+    </StackPanel>
+
+    <Grid ColumnDefinitions="320,*" ColumnSpacing="18">
+      <!-- Left Queue -->
+      <Border Grid.Column="0" Classes="card">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Text="Pending Requests" Classes="h2" Margin="0,0,0,10" />
+          <ListBox ItemsSource="{Binding PendingRequests}" SelectedItem="{Binding SelectedRequest}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="dto:ProfileChangeQueueItemDto">
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{Binding AccountNumber}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                  <TextBlock Text="{Binding CurrentFullName}" Classes="muted" />
+                  <TextBlock Text="{Binding RequestedFullName, StringFormat='Requested: {0}'}" FontSize="11" Foreground="#D97706" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+
+      <!-- Right Side-by-Side Diff + Photo Preview -->
+      <Border Grid.Column="1" Classes="card">
+        <ScrollViewer>
+          <StackPanel Spacing="14" IsVisible="{Binding SelectedRequest, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Text="{Binding SelectedRequest.AccountNumber, StringFormat='Inspecting Account {0}'}" Classes="h2" />
+
+            <!-- Current vs Requested Comparison -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+              <Border Grid.Column="0" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="14">
+                <StackPanel Spacing="6">
+                  <TextBlock Text="CURRENT ON FILE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}" />
+                  <TextBlock Text="{Binding SelectedRequest.CurrentFullName, StringFormat='Name: {0}'}" />
+                  <TextBlock Text="{Binding SelectedRequest.CurrentPhone, StringFormat='Phone: {0}'}" />
+                  <TextBlock Text="{Binding SelectedRequest.CurrentAddress, StringFormat='Address: {0}'}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding SelectedRequest.CurrentNationalId, StringFormat='NRC: {0}'}" />
+                </StackPanel>
+              </Border>
+
+              <Border Grid.Column="1" Background="{DynamicResource BannerBgBrush}" BorderBrush="{DynamicResource BannerBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14">
+                <StackPanel Spacing="6">
+                  <TextBlock Text="REQUESTED UPDATE" FontSize="11" FontWeight="Bold" Foreground="#D97706" />
+                  <TextBlock Text="{Binding SelectedRequest.RequestedFullName, StringFormat='Name: {0}'}" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding SelectedRequest.RequestedPhone, StringFormat='Phone: {0}'}" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding SelectedRequest.RequestedAddress, StringFormat='Address: {0}'}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding SelectedRequest.RequestedNationalId, StringFormat='NRC: {0}'}" FontWeight="SemiBold" />
+                </StackPanel>
+              </Border>
+            </Grid>
+
+            <!-- Uploaded Photos Preview -->
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+              <Border Grid.Column="0" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="12">
+                <StackPanel Spacing="6" HorizontalAlignment="Center">
+                  <TextBlock Text="NEW PROFILE PHOTO" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" />
+                  <Image Source="{Binding NewPhotoBitmap}" Width="160" Height="160" Stretch="UniformToFill" />
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="1" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="12">
+                <StackPanel Spacing="6" HorizontalAlignment="Center">
+                  <TextBlock Text="NRC / IDENTITY PROOF PHOTO" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" />
+                  <Image Source="{Binding NrcPhotoBitmap}" Width="220" Height="160" Stretch="Uniform" />
+                </StackPanel>
+              </Border>
+            </Grid>
+
+            <StackPanel Spacing="4">
+              <TextBlock Text="Compliance Review Note" Classes="field-label" />
+              <TextBox Text="{Binding ReviewNote}" PlaceholderText="e.g. Photo matches customer NRC; approved for update" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <Button Content="Approve &amp; Re-Activate Account" Classes="btn-success" Command="{Binding ApproveCommand}" IsEnabled="{Binding !IsBusy}" />
+              <Button Content="Reject Request" Classes="btn-danger" Command="{Binding RejectCommand}" IsEnabled="{Binding !IsBusy}" />
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+  </DockPanel>
+</UserControl>

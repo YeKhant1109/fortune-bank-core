@@ -30,6 +30,7 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] private bool _isAuditActive;
     [ObservableProperty] private bool _isStaffActive;
     [ObservableProperty] private bool _isAiActive;
+    [ObservableProperty] private bool _isProfileReviewActive;
 
     public string WindowTitle => $"{DomainConstants.BankBrandName} — Branch Workstation";
     public LoginViewModel LoginVm { get; }
@@ -63,6 +64,7 @@ public partial class MainViewModel : ViewModelBase
         IsAuditActive = tab == "audit";
         IsStaffActive = tab == "staff";
         IsAiActive = tab == "ai";
+        IsProfileReviewActive = tab == "profileReview";
     }
 
     private void NavigateByKey(string key)
@@ -176,5 +178,16 @@ public partial class MainViewModel : ViewModelBase
         SetActiveTab(string.Empty);
         ActiveSectionTitle = "Sign In";
         CurrentPage = LoginVm;
+    }
+
+    [RelayCommand]
+    private void NavigateProfileReview()
+    {
+        if (!CanAccessCompliance) return;
+        SetActiveTab("profileReview");
+        ActiveSectionTitle = "BD-09 • Profile Re-Verification Queue";
+        var vm = new ProfileReviewViewModel(_api);
+        CurrentPage = vm;
+        _ = vm.LoadQueueCommand.ExecuteAsync(null);
     }
 }

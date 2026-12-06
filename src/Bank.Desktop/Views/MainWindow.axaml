@@ -53,6 +53,7 @@
             <Button Content="{Binding Loc.NavOverview}" Classes="nav-item" Classes.active="{Binding IsOverviewActive}" Command="{Binding NavigateOverviewCommand}" />
             <Button Content="{Binding Loc.NavTeller}" Classes="nav-item" Classes.active="{Binding IsTellerActive}" IsVisible="{Binding CanAccessTeller}" Command="{Binding NavigateTellerCommand}" />
             <Button Content="{Binding Loc.NavKyc}" Classes="nav-item" Classes.active="{Binding IsKycActive}" IsVisible="{Binding CanAccessCompliance}" Command="{Binding NavigateKycCommand}" />
+            <Button Content="Profile Re-Verification" Classes="nav-item" Classes.active="{Binding IsProfileReviewActive}" IsVisible="{Binding CanAccessCompliance}" Command="{Binding NavigateProfileReviewCommand}" />
             <Button Content="{Binding Loc.NavFreeze}" Classes="nav-item" Classes.active="{Binding IsFreezeActive}" IsVisible="{Binding CanAccessCompliance}" Command="{Binding NavigateFreezeCommand}" />
             <Button Content="{Binding Loc.NavAudit}" Classes="nav-item" Classes.active="{Binding IsAuditActive}" IsVisible="{Binding CanAccessAudit}" Command="{Binding NavigateAuditCommand}" />
             <Button Content="{Binding Loc.NavAi}" Classes="nav-item" Classes.active="{Binding IsAiActive}" Command="{Binding NavigateAiCommand}" />

@@ -122,6 +122,14 @@ public sealed class BranchApiClient
         GetAsync<AiCustomerContextDto>(
             $"/{DomainConstants.Routes.AdminPrefix}/ai/customer-context?query={Uri.EscapeDataString(query.Trim())}");
 
+    // --- BD-09: Profile Change & Photo Re-Verification ---
+    public Task<ApiResult<List<ProfileChangeQueueItemDto>>> GetPendingProfileRequestsAsync() =>
+        GetAsync<List<ProfileChangeQueueItemDto>>($"/{DomainConstants.Routes.AdminPrefix}/profile-requests/pending");
+
+    public Task<ApiResult<JsonElement>> ReviewProfileRequestAsync(Guid requestId, ReviewProfileChangeRequest req) =>
+        PostAsync<ReviewProfileChangeRequest, JsonElement>(
+            $"/{DomainConstants.Routes.AdminPrefix}/profile-requests/{requestId}/review", req);
+
     // --- Shared Request Helpers ---
     private async Task<ApiResult<T>> GetAsync<T>(string relativePath)
     {

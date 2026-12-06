@@ -5,6 +5,7 @@ public static class DomainConstants
     public const string BankBrandName = "Fortune Bank";
     public const string BankShortCode = "FTB";
     public const string CashVaultAccountNumber = "GL-CASH-VAULT-001";
+    public const string BillerPoolAccountNumber = "GL-BILLER-POOL-001";
     public const string IdempotencyHeaderName = "Idempotency-Key";
 
     public static class Policies

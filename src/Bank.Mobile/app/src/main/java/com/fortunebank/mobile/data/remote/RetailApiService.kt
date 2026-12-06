@@ -29,4 +29,23 @@ interface RetailApiService {
 
     @GET("api/v1/retail/transactions")
     suspend fun getTransactions(): Response<List<TransactionItemDto>>
+
+    @GET("api/v1/retail/profile")
+    suspend fun getProfile(): Response<CustomerProfileDto>
+
+    @POST("api/v1/retail/profile")
+    suspend fun submitProfileChange(
+        @Body body: SubmitProfileChangeRequest
+    ): Response<Unit>
+
+    @POST("api/v1/retail/profile/pin")
+    suspend fun changePin(
+        @Body body: ChangePinRequest
+    ): Response<Unit>
+
+    @POST("api/v1/retail/bill-pay")
+    suspend fun payMyanmarBill(
+        @Header("Idempotency-Key") idempotencyKey: String,
+        @Body body: BillPaymentRequest
+    ): Response<TransferReceiptResponse>
 }

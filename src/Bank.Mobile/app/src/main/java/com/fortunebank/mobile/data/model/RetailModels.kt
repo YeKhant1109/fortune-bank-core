@@ -77,3 +77,41 @@ data class ApiErrorResponse(
     val error: String? = null,
     val title: String? = null
 )
+
+data class CustomerProfileDto(
+    val customerId: String,
+    val accountNumber: String,
+    val fullName: String,
+    val email: String,
+    val phone: String,
+    val address: String,
+    val nationalIdNumber: String,
+    val accountStatus: String,
+    val kycStatus: String,
+    val dailyTransferLimit: BigDecimal,
+    val profilePhotoBase64: String? = null,
+    val hasPendingProfileChange: Boolean = false
+)
+
+data class SubmitProfileChangeRequest(
+    val fullName: String,
+    val phone: String,
+    val address: String,
+    val nationalIdNumber: String,
+    val newPhotoBase64: String? = null,
+    val nrcPhotoBase64: String? = null,
+    val reason: String
+)
+
+data class BillPaymentRequest(
+    val category: String,
+    val billerCode: String,
+    val referenceTarget: String,
+    val amount: BigDecimal,
+    val pin: String
+)
+
+data class ChangePinRequest(
+    val currentPin: String,
+    val newPin: String
+)

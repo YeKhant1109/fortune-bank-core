@@ -311,4 +311,143 @@ public sealed class AdminController(DbConnectionFactory db, PasswordHasher hashe
             transactions,
             auditEvents));
     }
+
+    [Authorize(Policy = "AnyBranchEmployeePolicy")]
+    [HttpGet("profile-requests/pending")]
+    public async Task<ActionResult<IReadOnlyList<ProfileChangeQueueItemDto>>> GetPendingProfileRequests(CancellationToken ct)
+    {
+        var role = User.FindFirst("role")?.Value ?? string.Empty;
+        if (role is not ("COMPLIANCE_OFFICER" or "SYSTEM_ADMIN"))
+            return Forbid();
+
+        await using var conn = await db.OpenConnectionAsync(ct);
+        var rows = (await conn.QueryAsync<ProfileChangeQueueItemDto>(
+            """
+            SELECT r.id AS request_id,
+                   r.customer_id,
+                   r.account_number,
+                   c.full_name AS current_full_name,
+                   r.requested_full_name,
+                   c.phone AS current_phone,
+                   r.requested_phone,
+                   c.address AS current_address,
+                   r.requested_address,
+                   COALESCE((SELECT national_id_number FROM kyc_verifications WHERE customer_id = c.id LIMIT 1), 'N/A') AS current_national_id,
+                   r.requested_national_id,
+                   c.profile_photo_base64 AS current_photo_base64,
+                   r.new_photo_base64,
+                   r.nrc_photo_base64,
+                   r.reason,
+                   r.status,
+                   r.created_at AS created_at_utc
+            FROM profile_change_requests r
+            JOIN customers c ON c.id = r.customer_id
+            WHERE r.status = 'PENDING'
+            ORDER BY r.created_at ASC;
+            """)).ToList();
+
+        return Ok(rows);
+    }
+
+    [Authorize(Policy = "AnyBranchEmployeePolicy")]
+    [HttpPost("profile-requests/{requestId:guid}/review")]
+    public async Task<IActionResult> ReviewProfileRequest(
+        Guid requestId,
+        [FromBody] ReviewProfileChangeRequest req,
+        CancellationToken ct)
+    {
+        var role = User.FindFirst("role")?.Value ?? string.Empty;
+        if (role is not ("COMPLIANCE_OFFICER" or "SYSTEM_ADMIN"))
+            return Forbid();
+
+        await using var conn = await db.OpenConnectionAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+
+        var item = await conn.QuerySingleOrDefaultAsync<ProfileChangeQueueItemDto>(
+            """
+            SELECT id AS request_id, customer_id, account_number,
+                   '' AS current_full_name, requested_full_name,
+                   '' AS current_phone, requested_phone,
+                   '' AS current_address, requested_address,
+                   '' AS current_national_id, requested_national_id,
+                   NULL AS current_photo_base64, new_photo_base64, nrc_photo_base64,
+                   reason, status, created_at AS created_at_utc
+            FROM profile_change_requests
+            WHERE id = @RequestId AND status = 'PENDING'
+            FOR UPDATE;
+            """,
+            new { RequestId = requestId }, tx);
+
+        if (item is null)
+        {
+            await tx.RollbackAsync(ct);
+            return NotFound(new { error = "Pending profile change request not found." });
+        }
+
+        if (req.Approve)
+        {
+            await conn.ExecuteAsync(
+                """
+                UPDATE customers
+                SET full_name = @FullName,
+                    phone = @Phone,
+                    address = @Address,
+                    profile_photo_base64 = COALESCE(@NewPhoto, profile_photo_base64),
+                    kyc_status = 'APPROVED'
+                WHERE id = @CustomerId;
+                """,
+                new
+                {
+                    FullName = item.RequestedFullName,
+                    Phone = item.RequestedPhone,
+                    Address = item.RequestedAddress,
+                    NewPhoto = item.NewPhotoBase64,
+                    item.CustomerId
+                }, tx);
+
+            // Keep latest NRC number synced in kyc_verifications
+            await conn.ExecuteAsync(
+                """
+                UPDATE kyc_verifications
+                SET national_id_number = @Nrc, status = 'APPROVED', reviewed_at = NOW(), reviewed_by = @EmpId
+                WHERE customer_id = @CustomerId;
+                """,
+                new { Nrc = item.RequestedNationalId, EmpId = CurrentEmployeeId, item.CustomerId }, tx);
+
+            // Restore account to ACTIVE if it was waiting on re-KYC
+            await conn.ExecuteAsync(
+                "UPDATE ledger_accounts SET status = 'ACTIVE' WHERE customer_id = @CustomerId AND status = 'PENDING_KYC';",
+                new { item.CustomerId }, tx);
+        }
+        else
+        {
+            // Rejected: keep original profile intact and restore account to ACTIVE if previously approved
+            await conn.ExecuteAsync(
+                "UPDATE customers SET kyc_status = 'APPROVED' WHERE id = @CustomerId AND kyc_status = 'PENDING';",
+                new { item.CustomerId }, tx);
+
+            await conn.ExecuteAsync(
+                "UPDATE ledger_accounts SET status = 'ACTIVE' WHERE customer_id = @CustomerId AND status = 'PENDING_KYC';",
+                new { item.CustomerId }, tx);
+        }
+
+        var nextStatus = req.Approve ? "APPROVED" : "REJECTED";
+        await conn.ExecuteAsync(
+            """
+            UPDATE profile_change_requests
+            SET status = @Status, review_note = @Note, reviewed_by = @EmpId, reviewed_at = NOW()
+            WHERE id = @RequestId;
+            """,
+            new { Status = nextStatus, Note = req.ReviewNote, EmpId = CurrentEmployeeId, RequestId = requestId }, tx);
+
+        await audit.LogAsync(
+            CurrentEmployeeId, role,
+            req.Approve ? "PROFILE_REVERIFICATION_APPROVED" : "PROFILE_REVERIFICATION_REJECTED",
+            "profile_change_requests", requestId.ToString(),
+            HttpContext.Connection.RemoteIpAddress?.ToString(),
+            new { item.AccountNumber, nextStatus, req.ReviewNote }, conn, tx);
+
+        await tx.CommitAsync(ct);
+        return Ok(new { requestId, status = nextStatus });
+    }
 }

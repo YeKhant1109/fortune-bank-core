@@ -47,3 +47,41 @@ public sealed record TransactionItemDto(
     string Description,
     DateTime CreatedAtUtc
 );
+
+public sealed record CustomerProfileDto(
+    Guid CustomerId,
+    string AccountNumber,
+    string FullName,
+    string Email,
+    string Phone,
+    string Address,
+    string NationalIdNumber,
+    string AccountStatus,
+    string KycStatus,
+    decimal DailyTransferLimit,
+    string? ProfilePhotoBase64,
+    bool HasPendingProfileChange
+);
+
+public sealed record SubmitProfileChangeRequest(
+    string FullName,
+    string Phone,
+    string Address,
+    string NationalIdNumber,
+    string? NewPhotoBase64,
+    string? NrcPhotoBase64,
+    string Reason
+);
+
+public sealed record BillPaymentRequest(
+    string Category,          // "MOBILE_TOPUP" or "BILL_PAYMENT"
+    string BillerCode,        // "MPT", "ATOM", "OOREDOO", "MYTEL", "YESC_POWER", "FIBER_NET"
+    string ReferenceTarget,   // Phone number (09...) or Meter / Bill ID
+    decimal Amount,
+    string Pin
+);
+
+public sealed record ChangePinRequest(
+    string CurrentPin,
+    string NewPin
+);
