@@ -1,0 +1,7 @@
+**/bin/
+**/obj/
+.git/
+.vs/
+src/Bank.Desktop/
+src/Bank.Mobile/
+docker/
