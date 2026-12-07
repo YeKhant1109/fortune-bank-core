@@ -17,8 +17,8 @@
     <Grid IsVisible="{Binding IsAuthenticated}" ColumnDefinitions="264,*">
       <!-- Midnight Navy Sidebar -->
       <Border Grid.Column="0" Background="{DynamicResource SidebarBgBrush}" Padding="16">
-        <DockPanel>
-          <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="4,6,4,22">
+       <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="4,4,4,14">
             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
               <Border Background="#D97706" CornerRadius="6" Width="28" Height="28">
                 <TextBlock Text="F" FontWeight="Black" FontSize="16" Foreground="White"
@@ -30,7 +30,7 @@
               </StackPanel>
             </StackPanel>
 
-            <Border Background="{DynamicResource SidebarCardBrush}" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="10" Padding="12" Margin="0,14,0,0">
+            <Border Background="{DynamicResource SidebarCardBrush}" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,10,0,0">
               <StackPanel Spacing="3">
                 <TextBlock Text="{Binding EmployeeName}" FontWeight="SemiBold" FontSize="13" Foreground="#F8FAFC" TextWrapping="Wrap" />
                 <Border Background="#1E293B" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left">
@@ -44,29 +44,37 @@
                   Content="{Binding Loc.SignOut}"
                   Classes="btn-danger"
                   Command="{Binding LogoutCommand}"
+                  Margin="0,10,0,0"
                   HorizontalAlignment="Stretch"
                   HorizontalContentAlignment="Center" />
 
-          <StackPanel Spacing="6">
-            <TextBlock Text="{Binding Loc.Workspace}" FontSize="10" FontWeight="SemiBold" Foreground="#64748B" Margin="10,0,0,4" />
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="4" Margin="0,0,4,0">
+              <TextBlock Text="{Binding Loc.Workspace}" FontSize="10" FontWeight="SemiBold" Foreground="#64748B" Margin="10,0,0,4" />
 
-            <Button Content="{Binding Loc.NavOverview}" Classes="nav-item" Classes.active="{Binding IsOverviewActive}" Command="{Binding NavigateOverviewCommand}" />
-            <Button Content="{Binding Loc.NavTeller}" Classes="nav-item" Classes.active="{Binding IsTellerActive}" IsVisible="{Binding CanAccessTeller}" Command="{Binding NavigateTellerCommand}" />
-            <Button Content="{Binding Loc.NavKyc}" Classes="nav-item" Classes.active="{Binding IsKycActive}" IsVisible="{Binding CanAccessCompliance}" Command="{Binding NavigateKycCommand}" />
-            <Button Content="Profile Re-Verification" Classes="nav-item" Classes.active="{Binding IsProfileReviewActive}" IsVisible="{Binding CanAccessCompliance}" Command="{Binding NavigateProfileReviewCommand}" />
-            <Button Content="{Binding Loc.NavFreeze}" Classes="nav-item" Classes.active="{Binding IsFreezeActive}" IsVisible="{Binding CanAccessCompliance}" Command="{Binding NavigateFreezeCommand}" />
-            <Button Content="{Binding Loc.NavAudit}" Classes="nav-item" Classes.active="{Binding IsAuditActive}" IsVisible="{Binding CanAccessAudit}" Command="{Binding NavigateAuditCommand}" />
-            <Button Content="{Binding Loc.NavAi}" Classes="nav-item" Classes.active="{Binding IsAiActive}" Command="{Binding NavigateAiCommand}" />
+              <Button Content="{Binding Loc.NavOverview}" Classes="nav-item" Classes.active="{Binding IsOverviewActive}" Command="{Binding NavigateOverviewCommand}" />
+              <Button Content="{Binding Loc.NavTeller}" Classes="nav-item" Classes.active="{Binding IsTellerActive}" IsVisible="{Binding CanAccessTeller}" Command="{Binding NavigateTellerCommand}" />
+              <Button Content="{Binding Loc.NavKyc}" Classes="nav-item" Classes.active="{Binding IsKycActive}" IsVisible="{Binding CanAccessCompliance}" Command="{Binding NavigateKycCommand}" />
+              <Button Content="Profile Re-Verification" Classes="nav-item" Classes.active="{Binding IsProfileReviewActive}" IsVisible="{Binding CanAccessCompliance}" Command="{Binding NavigateProfileReviewCommand}" />
+              <Button Content="{Binding Loc.NavFreeze}" Classes="nav-item" Classes.active="{Binding IsFreezeActive}" IsVisible="{Binding CanAccessCompliance}" Command="{Binding NavigateFreezeCommand}" />
+              <Button Content="{Binding Loc.NavAudit}" Classes="nav-item" Classes.active="{Binding IsAuditActive}" IsVisible="{Binding CanAccessAudit}" Command="{Binding NavigateAuditCommand}" />
+              <Button Content="{Binding Loc.NavAi}" Classes="nav-item" Classes.active="{Binding IsAiActive}" Command="{Binding NavigateAiCommand}" />
 
-            <TextBlock Text="{Binding Loc.Administration}"
-                       IsVisible="{Binding IsSystemAdmin}"
-                       FontSize="10"
-                       FontWeight="SemiBold"
-                       Foreground="#64748B"
-                       Margin="10,14,0,4" />
+              <Button Content="Live Support Chat"
+                      Classes="nav-item"
+                      Classes.active="{Binding IsSupportChatActive}"
+                      Command="{Binding NavigateSupportChatCommand}" />
 
-            <Button Content="{Binding Loc.NavStaff}" Classes="nav-item" Classes.active="{Binding IsStaffActive}" IsVisible="{Binding IsSystemAdmin}" Command="{Binding NavigateStaffCommand}" />
-          </StackPanel>
+              <TextBlock Text="{Binding Loc.Administration}"
+                         IsVisible="{Binding IsSystemAdmin}"
+                         FontSize="10"
+                         FontWeight="SemiBold"
+                         Foreground="#64748B"
+                         Margin="10,12,0,4" />
+
+              <Button Content="{Binding Loc.NavStaff}" Classes="nav-item" Classes.active="{Binding IsStaffActive}" IsVisible="{Binding IsSystemAdmin}" Command="{Binding NavigateStaffCommand}" />
+            </StackPanel>
+          </ScrollViewer>
         </DockPanel>
       </Border>
 

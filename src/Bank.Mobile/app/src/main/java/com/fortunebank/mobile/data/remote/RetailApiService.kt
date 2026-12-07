@@ -33,7 +33,7 @@ interface RetailApiService {
     @GET("api/v1/retail/profile")
     suspend fun getProfile(): Response<CustomerProfileDto>
 
-    @POST("api/v1/retail/profile")
+    @POST("api/v1/retail/profile/change-request")
     suspend fun submitProfileChange(
         @Body body: SubmitProfileChangeRequest
     ): Response<Unit>
@@ -48,4 +48,10 @@ interface RetailApiService {
         @Header("Idempotency-Key") idempotencyKey: String,
         @Body body: BillPaymentRequest
     ): Response<TransferReceiptResponse>
+
+    @GET("api/v1/retail/support/messages")
+    suspend fun getSupportMessages(): Response<List<SupportMessageDto>>
+
+    @POST("api/v1/retail/support/messages")
+    suspend fun sendSupportMessage(@Body body: SendSupportMessageRequest): Response<SupportMessageDto>
 }

@@ -17,12 +17,10 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] private string _employeeRole = string.Empty;
     [ObservableProperty] private string _activeSectionTitle = "Sign In";
     [ObservableProperty] private ViewModelBase? _currentPage;
-
     [ObservableProperty] private bool _canAccessTeller;
     [ObservableProperty] private bool _canAccessCompliance;
     [ObservableProperty] private bool _canAccessAudit;
     [ObservableProperty] private bool _isSystemAdmin;
-
     [ObservableProperty] private bool _isOverviewActive;
     [ObservableProperty] private bool _isTellerActive;
     [ObservableProperty] private bool _isKycActive;
@@ -31,6 +29,7 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] private bool _isStaffActive;
     [ObservableProperty] private bool _isAiActive;
     [ObservableProperty] private bool _isProfileReviewActive;
+    [ObservableProperty] private bool _isSupportChatActive;
 
     public string WindowTitle => $"{DomainConstants.BankBrandName} — Branch Workstation";
     public LoginViewModel LoginVm { get; }
@@ -64,6 +63,7 @@ public partial class MainViewModel : ViewModelBase
         IsAuditActive = tab == "audit";
         IsStaffActive = tab == "staff";
         IsAiActive = tab == "ai";
+        IsSupportChatActive = tab == "supportChat";
         IsProfileReviewActive = tab == "profileReview";
     }
 
@@ -189,5 +189,15 @@ public partial class MainViewModel : ViewModelBase
         var vm = new ProfileReviewViewModel(_api);
         CurrentPage = vm;
         _ = vm.LoadQueueCommand.ExecuteAsync(null);
+    }
+
+    [RelayCommand]
+    private void NavigateSupportChat()
+    {
+        SetActiveTab("supportChat");
+        ActiveSectionTitle = "BD-10 • Customer Support Live Chat";
+        var vm = new SupportChatViewModel(_api);
+        CurrentPage = vm;
+        _ = vm.RefreshAllCommand.ExecuteAsync(null);
     }
 }

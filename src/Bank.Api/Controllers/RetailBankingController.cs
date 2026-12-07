@@ -230,7 +230,7 @@ public sealed class RetailBankingController(DbConnectionFactory db, LedgerServic
             "SELECT pin_hash FROM customers WHERE id = @CustomerId;",
             new { CustomerId = CurrentCustomerId });
 
-        if (currentPinHash is null || !hasher.Verify(req.CurrentPin, currentPinHash))
+        if (currentPinHash is null || !hasher.Verify(currentPinHash, req.CurrentPin))
             return Unauthorized(new { error = "Current 6-digit PIN is incorrect." });
 
         var newHash = hasher.Hash(req.NewPin);
@@ -249,6 +249,52 @@ public sealed class RetailBankingController(DbConnectionFactory db, LedgerServic
         return Ok(new { message = "6-digit transaction PIN updated successfully." });
     }
 
+    [HttpGet("support/messages")]
+    public async Task<ActionResult<IReadOnlyList<SupportMessageDto>>> GetSupportMessages(CancellationToken ct)
+    {
+        await using var conn = await db.OpenConnectionAsync(ct);
+
+        await conn.ExecuteAsync(
+            "UPDATE support_messages SET is_read_by_customer = TRUE WHERE customer_id = @CustomerId AND sender_type = 'AGENT' AND is_read_by_customer = FALSE;",
+            new { CustomerId = CurrentCustomerId });
+
+        var messages = (await conn.QueryAsync<SupportMessageDto>(
+            """
+            SELECT id, customer_id, sender_type, sender_name, message_text, created_at AS created_at_utc
+            FROM support_messages
+            WHERE customer_id = @CustomerId
+            ORDER BY created_at ASC
+            LIMIT 200;
+            """,
+            new { CustomerId = CurrentCustomerId })).ToList();
+
+        return Ok(messages);
+    }
+
+    [HttpPost("support/messages")]
+    public async Task<ActionResult<SupportMessageDto>> SendSupportMessage(
+        [FromBody] SendSupportMessageRequest req,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(req.MessageText))
+            return BadRequest(new { error = "Message cannot be empty." });
+
+        await using var conn = await db.OpenConnectionAsync(ct);
+        var customerName = await conn.ExecuteScalarAsync<string>(
+            "SELECT full_name FROM customers WHERE id = @CustomerId;",
+            new { CustomerId = CurrentCustomerId }) ?? "Customer";
+
+        var saved = await conn.QuerySingleAsync<SupportMessageDto>(
+            """
+            INSERT INTO support_messages (customer_id, sender_type, sender_name, message_text, is_read_by_customer)
+            VALUES (@CustomerId, 'CUSTOMER', @SenderName, @MessageText, TRUE)
+            RETURNING id, customer_id, sender_type, sender_name, message_text, created_at AS created_at_utc;
+            """,
+            new { CustomerId = CurrentCustomerId, SenderName = customerName, MessageText = req.MessageText.Trim() });
+
+        return Ok(saved);
+    }
+
     [HttpPost("bill-pay")]
     public async Task<ActionResult<TransferReceiptResponse>> PayMyanmarBill(
         [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
@@ -262,7 +308,11 @@ public sealed class RetailBankingController(DbConnectionFactory db, LedgerServic
             return BadRequest(new { error = "Amount must be greater than zero." });
 
         var allowedBillers = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            { "MPT", "ATOM", "OOREDOO", "MYTEL", "YESC_POWER", "FIBER_NET" };
+        {
+            "MPT", "ATOM", "OOREDOO", "MYTEL", "YESC_POWER", "FIBER_NET",
+            "STEAM_GC", "MLBB_DIA", "APPLE_GC", "GPLAY_GC", "PSN_GC", "ROBLOX_GC",
+            "CHARITY_MM"
+        };
 
         if (!allowedBillers.Contains(req.BillerCode))
             return BadRequest(new { error = "Unsupported Myanmar biller code." });
@@ -271,14 +321,20 @@ public sealed class RetailBankingController(DbConnectionFactory db, LedgerServic
         await using var tx = await conn.BeginTransactionAsync(ct);
 
         // 1. Check Idempotency replay
-        var cachedJson = await conn.ExecuteScalarAsync<string?>(
-            "SELECT response_body FROM idempotency_records WHERE idempotency_key = @Key;",
+        var cached = await conn.QuerySingleOrDefaultAsync<(Guid CustomerId, string ResponseBody)>(
+            """
+            SELECT customer_id, response_body::text
+            FROM idempotency_records
+            WHERE key = @Key;
+            """,
             new { Key = idempotencyKey }, tx);
 
-        if (cachedJson is not null)
+        if (cached != default)
         {
             await tx.RollbackAsync(ct);
-            return Content(cachedJson, "application/json");
+            if (cached.CustomerId != CurrentCustomerId)
+                return Conflict(new { error = "Idempotency key has already been used." });
+            return Content(cached.ResponseBody, "application/json");
         }
 
         // 2. Verify PIN & daily transfer limit
@@ -286,7 +342,7 @@ public sealed class RetailBankingController(DbConnectionFactory db, LedgerServic
             "SELECT pin_hash, daily_transfer_limit FROM customers WHERE id = @CustomerId;",
             new { CustomerId = CurrentCustomerId }, tx);
 
-        if (!hasher.Verify(req.Pin, customer.PinHash))
+        if (!hasher.Verify(customer.PinHash, req.Pin))
         {
             await tx.RollbackAsync(ct);
             return Unauthorized(new { error = "Invalid 6-digit transaction PIN." });
@@ -367,17 +423,24 @@ public sealed class RetailBankingController(DbConnectionFactory db, LedgerServic
             req.Amount,
             newBalance,
             description,
-            DateTime.UtcNow);
+            nowUtc);
 
         var receiptJson = System.Text.Json.JsonSerializer.Serialize(
             receipt, new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase });
 
         await conn.ExecuteAsync(
             """
-            INSERT INTO idempotency_records (idempotency_key, actor_id, request_path, status_code, response_body)
-            VALUES (@Key, @ActorId, '/api/v1/retail/bill-pay', 200, @Body);
+            INSERT INTO idempotency_records (key, customer_id, request_hash, response_status, response_body, journal_id)
+            VALUES (@Key, @CustomerId, @RequestHash, 200, CAST(@Body AS jsonb), @JournalId);
             """,
-            new { Key = idempotencyKey, ActorId = CurrentCustomerId, Body = receiptJson }, tx);
+            new
+            {
+                Key = idempotencyKey,
+                CustomerId = CurrentCustomerId,
+                RequestHash = "/api/v1/retail/bill-pay",
+                Body = receiptJson,
+                JournalId = journalId
+            }, tx);
 
         await audit.LogAsync(
             CurrentCustomerId, "RETAIL_CUSTOMER", txType, "transaction_journals",

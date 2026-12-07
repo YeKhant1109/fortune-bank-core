@@ -1,10 +1,12 @@
 package com.fortunebank.mobile.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -17,6 +19,8 @@ import androidx.compose.ui.unit.sp
 import com.fortunebank.mobile.ui.theme.FortuneEmerald
 import com.fortunebank.mobile.ui.theme.FortuneGold
 import com.fortunebank.mobile.viewmodel.RetailUiState
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -24,13 +28,27 @@ fun TransferScreen(
     state: RetailUiState,
     onBack: () -> Unit,
     onLookup: (String) -> Unit,
-    onConfirmTransfer: (toAccount: String, amount: String, description: String, pin: String) -> Unit
+    onConfirmTransfer: (toAccount: String, amount: String, description: String, pin: String) -> Unit,
+    onQrScanned: (String) -> Unit
 ) {
-    var recipientAcc by remember { mutableStateOf("1000-0002") }
+    var recipientAcc by remember { mutableStateOf(state.scannedAccountNumber) }
     var amountText by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("P2P Transfer") }
     var showPinDialog by remember { mutableStateOf(false) }
     var pinInput by remember { mutableStateOf("") }
+
+    LaunchedEffect(state.scannedAccountNumber) {
+        if (state.scannedAccountNumber.isNotBlank()) {
+            recipientAcc = state.scannedAccountNumber
+        }
+    }
+
+    val qrLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
+        val contents = result.contents
+        if (!contents.isNullOrBlank()) {
+            onQrScanned(contents)
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -53,6 +71,19 @@ fun TransferScreen(
                     onValueChange = { recipientAcc = it },
                     label = { Text("Recipient Account #") },
                     placeholder = { Text("e.g. 1000-0002") },
+                    trailingIcon = {
+                        IconButton(onClick = {
+                            val options = ScanOptions().apply {
+                                setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                                setPrompt("Scan Fortune Bank QR")
+                                setBeepEnabled(true)
+                                setOrientationLocked(false)
+                            }
+                            qrLauncher.launch(options)
+                        }) {
+                            Icon(Icons.Default.QrCodeScanner, "Scan QR")
+                        }
+                    },
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )

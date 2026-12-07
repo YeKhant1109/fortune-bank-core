@@ -130,6 +130,18 @@ public sealed class BranchApiClient
         PostAsync<ReviewProfileChangeRequest, JsonElement>(
             $"/{DomainConstants.Routes.AdminPrefix}/profile-requests/{requestId}/review", req);
 
+    // --- BD-10: Customer Support Live Chat ---
+    public Task<ApiResult<List<SupportThreadSummaryDto>>> GetSupportThreadsAsync() =>
+        GetAsync<List<SupportThreadSummaryDto>>($"/{DomainConstants.Routes.AdminPrefix}/support/threads");
+
+    public Task<ApiResult<List<SupportMessageDto>>> GetSupportMessagesAsync(Guid customerId) =>
+        GetAsync<List<SupportMessageDto>>($"/{DomainConstants.Routes.AdminPrefix}/support/threads/{customerId}/messages");
+
+    public Task<ApiResult<SupportMessageDto>> SendSupportReplyAsync(Guid customerId, string messageText) =>
+        PostAsync<SendSupportMessageRequest, SupportMessageDto>(
+            $"/{DomainConstants.Routes.AdminPrefix}/support/threads/{customerId}/messages",
+            new SendSupportMessageRequest(messageText));
+
     // --- Shared Request Helpers ---
     private async Task<ApiResult<T>> GetAsync<T>(string relativePath)
     {

@@ -115,3 +115,16 @@ data class ChangePinRequest(
     val currentPin: String,
     val newPin: String
 )
+
+data class SupportMessageDto(
+    val id: String,
+    val customerId: String,
+    val senderType: String,
+    val senderName: String,
+    val messageText: String,
+    val createdAtUtc: String
+)
+
+data class SendSupportMessageRequest(
+    val messageText: String
+)

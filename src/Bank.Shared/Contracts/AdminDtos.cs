@@ -127,3 +127,12 @@ public sealed record ReviewProfileChangeRequest(
     bool Approve,
     string ReviewNote
 );
+
+public sealed record SupportThreadSummaryDto(
+    Guid CustomerId,
+    string AccountNumber,
+    string CustomerName,
+    string LastMessage,
+    DateTime LastMessageAtUtc,
+    int UnreadCount
+);

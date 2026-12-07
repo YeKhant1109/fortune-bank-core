@@ -1,47 +1,121 @@
 package com.fortunebank.mobile.ui.theme
 
+
+import android.os.Build
+
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.*
+
+import androidx.compose.material3.MaterialTheme
+
+import androidx.compose.material3.darkColorScheme
+
+import androidx.compose.material3.dynamicDarkColorScheme
+
+import androidx.compose.material3.dynamicLightColorScheme
+
+import androidx.compose.material3.lightColorScheme
+
 import androidx.compose.runtime.Composable
+
+import androidx.compose.ui.platform.LocalContext
+
 import androidx.compose.ui.graphics.Color
 
-val FortuneNavy = Color(0xFF0B1220)
-val FortuneNavyCard = Color(0xFF14213D)
+val FortuneNavy = Color(0xFF0F172A)
+val FortuneNavyCard = Color(0xFF1E293B)
 val FortuneGold = Color(0xFFD97706)
 val FortuneEmerald = Color(0xFF059669)
 val FortuneRed = Color(0xFFDC2626)
 
-private val LightColors = lightColorScheme(
-    primary = FortuneNavy,
-    onPrimary = Color.White,
-    secondary = FortuneGold,
-    onSecondary = Color.White,
-    tertiary = FortuneEmerald,
-    background = Color(0xFFF1F5F9),
-    surface = Color.White,
-    onSurface = Color(0xFF0F172A),
-    error = FortuneRed
+
+
+
+private val DarkColorScheme = darkColorScheme(
+
+    primary = Purple80,
+
+    secondary = PurpleGrey80,
+
+    tertiary = Pink80
+
 )
 
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFF38BDF8),
-    onPrimary = FortuneNavy,
-    secondary = Color(0xFFF59E0B),
-    onSecondary = FortuneNavy,
-    tertiary = Color(0xFF10B981),
-    background = Color(0xFF0B1120),
-    surface = Color(0xFF111827),
-    onSurface = Color(0xFFF8FAFC),
-    error = Color(0xFFF87171)
+
+
+private val LightColorScheme = lightColorScheme(
+
+    primary = Purple40,
+
+    secondary = PurpleGrey40,
+
+    tertiary = Pink40
+
+
+
+    /* Other default colors to override
+
+    background = Color(0xFFFFFBFE),
+
+    surface = Color(0xFFFFFBFE),
+
+    onPrimary = Color.White,
+
+    onSecondary = Color.White,
+
+    onTertiary = Color.White,
+
+    onBackground = Color(0xFF1C1B1F),
+
+    onSurface = Color(0xFF1C1B1F),
+
+    */
+
 )
+
+
 
 @Composable
+
 fun FortuneBankTheme(
+
     darkTheme: Boolean = isSystemInDarkTheme(),
+
+// Dynamic color is available on Android 12+
+
+    dynamicColor: Boolean = true,
+
     content: @Composable () -> Unit
+
 ) {
+
+    val colorScheme = when {
+
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+
+            val context = LocalContext.current
+
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+
+        }
+
+
+
+        darkTheme -> DarkColorScheme
+
+        else -> LightColorScheme
+
+    }
+
+
+
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+
+        colorScheme = colorScheme,
+
+        typography = Typography,
+
         content = content
+
     )
+
 }

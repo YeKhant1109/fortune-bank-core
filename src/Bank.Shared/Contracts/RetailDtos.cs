@@ -85,3 +85,16 @@ public sealed record ChangePinRequest(
     string CurrentPin,
     string NewPin
 );
+
+public sealed record SupportMessageDto(
+    Guid Id,
+    Guid CustomerId,
+    string SenderType,      // "CUSTOMER" or "AGENT"
+    string SenderName,
+    string MessageText,
+    DateTime CreatedAtUtc
+);
+
+public sealed record SendSupportMessageRequest(
+    string MessageText
+);

@@ -409,10 +409,20 @@ public sealed class AdminController(DbConnectionFactory db, PasswordHasher hashe
             await conn.ExecuteAsync(
                 """
                 UPDATE kyc_verifications
-                SET national_id_number = @Nrc, status = 'APPROVED', reviewed_at = NOW(), reviewed_by = @EmpId
+                SET national_id_number = COALESCE(NULLIF(@Nrc, ''), national_id_number),
+                    status = 'APPROVED',
+                    reviewed_at = NOW(),
+                    reviewed_by_employee_id = @EmpId,
+                    review_note = COALESCE(@Note, review_note)
                 WHERE customer_id = @CustomerId;
                 """,
-                new { Nrc = item.RequestedNationalId, EmpId = CurrentEmployeeId, item.CustomerId }, tx);
+                new
+                {
+                    Nrc = item.RequestedNationalId,
+                    EmpId = CurrentEmployeeId,
+                    Note = req.ReviewNote,
+                    item.CustomerId
+                }, tx);
 
             // Restore account to ACTIVE if it was waiting on re-KYC
             await conn.ExecuteAsync(
@@ -449,5 +459,79 @@ public sealed class AdminController(DbConnectionFactory db, PasswordHasher hashe
 
         await tx.CommitAsync(ct);
         return Ok(new { requestId, status = nextStatus });
+    }
+
+    [Authorize(Policy = "AnyBranchEmployeePolicy")]
+    [HttpGet("support/threads")]
+    public async Task<ActionResult<IReadOnlyList<SupportThreadSummaryDto>>> GetSupportThreads(CancellationToken ct)
+    {
+        await using var conn = await db.OpenConnectionAsync(ct);
+
+        var threads = (await conn.QueryAsync<SupportThreadSummaryDto>(
+            """
+            SELECT c.id AS customer_id,
+                   a.account_number,
+                   c.full_name AS customer_name,
+                   (SELECT m.message_text FROM support_messages m WHERE m.customer_id = c.id ORDER BY m.created_at DESC LIMIT 1) AS last_message,
+                   (SELECT m.created_at FROM support_messages m WHERE m.customer_id = c.id ORDER BY m.created_at DESC LIMIT 1) AS last_message_at_utc,
+                   (SELECT COUNT(*)::int FROM support_messages m WHERE m.customer_id = c.id AND m.sender_type = 'CUSTOMER' AND m.is_read_by_agent = FALSE) AS unread_count
+            FROM customers c
+            JOIN ledger_accounts a ON a.customer_id = c.id AND a.account_type = 'CUSTOMER'
+            WHERE EXISTS (SELECT 1 FROM support_messages m WHERE m.customer_id = c.id)
+            ORDER BY last_message_at_utc DESC;
+            """)).ToList();
+
+        return Ok(threads);
+    }
+
+    [Authorize(Policy = "AnyBranchEmployeePolicy")]
+    [HttpGet("support/threads/{customerId:guid}/messages")]
+    public async Task<ActionResult<IReadOnlyList<SupportMessageDto>>> GetCustomerSupportMessages(
+        Guid customerId,
+        CancellationToken ct)
+    {
+        await using var conn = await db.OpenConnectionAsync(ct);
+
+        await conn.ExecuteAsync(
+            "UPDATE support_messages SET is_read_by_agent = TRUE WHERE customer_id = @CustomerId AND sender_type = 'CUSTOMER' AND is_read_by_agent = FALSE;",
+            new { CustomerId = customerId });
+
+        var messages = (await conn.QueryAsync<SupportMessageDto>(
+            """
+            SELECT id, customer_id, sender_type, sender_name, message_text, created_at AS created_at_utc
+            FROM support_messages
+            WHERE customer_id = @CustomerId
+            ORDER BY created_at ASC
+            LIMIT 200;
+            """,
+            new { CustomerId = customerId })).ToList();
+
+        return Ok(messages);
+    }
+
+    [Authorize(Policy = "AnyBranchEmployeePolicy")]
+    [HttpPost("support/threads/{customerId:guid}/messages")]
+    public async Task<ActionResult<SupportMessageDto>> ReplyCustomerSupport(
+        Guid customerId,
+        [FromBody] SendSupportMessageRequest req,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(req.MessageText))
+            return BadRequest(new { error = "Reply cannot be empty." });
+
+        var agentName = User.FindFirst("name")?.Value
+                        ?? User.FindFirst("unique_name")?.Value
+                        ?? $"Fortune Support ({User.FindFirst("role")?.Value ?? "STAFF"})";
+
+        await using var conn = await db.OpenConnectionAsync(ct);
+        var saved = await conn.QuerySingleAsync<SupportMessageDto>(
+            """
+            INSERT INTO support_messages (customer_id, sender_type, sender_name, message_text, is_read_by_agent)
+            VALUES (@CustomerId, 'AGENT', @SenderName, @MessageText, TRUE)
+            RETURNING id, customer_id, sender_type, sender_name, message_text, created_at AS created_at_utc;
+            """,
+            new { CustomerId = customerId, SenderName = agentName, MessageText = req.MessageText.Trim() });
+
+        return Ok(saved);
     }
 }

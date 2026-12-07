@@ -1,0 +1,107 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Bank.Desktop.ViewModels"
+             xmlns:dto="using:Bank.Shared.Contracts"
+             x:Class="Bank.Desktop.Views.SupportChatView"
+             x:DataType="vm:SupportChatViewModel">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,14">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Grid.Column="0" Spacing="2">
+          <TextBlock Text="Live Customer Support Desk" Classes="h1" />
+          <TextBlock Text="Real-time chat connected to Fortune Bank mobile banking customers (auto-syncs every 2.5s)." Classes="muted" />
+        </StackPanel>
+        <Button Grid.Column="1" Content="Refresh Now" Classes="btn-secondary" Command="{Binding RefreshAllCommand}" />
+      </Grid>
+
+      <Border Classes="banner-info" IsVisible="{Binding StatusBanner, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <TextBlock Text="{Binding StatusBanner}" Foreground="{DynamicResource BannerTextBrush}" />
+      </Border>
+    </StackPanel>
+
+    <Grid ColumnDefinitions="310,*" ColumnSpacing="16">
+      <!-- Left: Customer Conversation List -->
+      <Border Grid.Column="0" Classes="card">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Text="Active Customer Chats" Classes="h2" Margin="0,0,0,10" />
+          <ListBox ItemsSource="{Binding Threads}" SelectedItem="{Binding SelectedThread}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="dto:SupportThreadSummaryDto">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+                  <StackPanel Grid.Column="0" Spacing="2">
+                    <TextBlock Text="{Binding CustomerName}" FontWeight="Bold" />
+                    <TextBlock Text="{Binding AccountNumber}" FontSize="11" Foreground="#D97706" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding LastMessage}" Classes="muted" TextTrimming="CharacterEllipsis" MaxLines="1" />
+                  </StackPanel>
+                  <Border Grid.Column="1" Background="#DC2626" CornerRadius="10" Padding="7,2" VerticalAlignment="Center"
+                          IsVisible="{Binding UnreadCount}">
+                    <TextBlock Text="{Binding UnreadCount}" Foreground="White" FontSize="11" FontWeight="Bold" />
+                  </Border>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+
+      <!-- Right: Live Chat Stream + Reply Input -->
+      <Border Grid.Column="1" Classes="card">
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Padding="0,0,0,10" Margin="0,0,0,10" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,0,0,1">
+            <TextBlock Text="{Binding ActiveCustomerTitle}" Classes="h2" />
+          </Border>
+
+          <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,12,0,0">
+            <TextBox Grid.Column="0"
+                     Text="{Binding ReplyText}"
+                     PlaceholderText="Type a live reply to customer..."
+                     IsEnabled="{Binding HasActiveThread}" />
+            <Button Grid.Column="1"
+                    Content="Send Reply"
+                    Classes="btn-primary"
+                    Command="{Binding SendReplyCommand}"
+                    IsEnabled="{Binding !IsSending}" />
+          </Grid>
+
+          <ScrollViewer x:Name="ChatScroller">
+            <ItemsControl ItemsSource="{Binding Messages}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DesktopChatBubble">
+                  <StackPanel Margin="0,6">
+                    <!-- Customer Bubble (Left) -->
+                    <Border IsVisible="{Binding IsCustomer}"
+                            HorizontalAlignment="Left"
+                            MaxWidth="460"
+                            Background="{DynamicResource SurfaceAltBrush}"
+                            CornerRadius="12,12,12,2"
+                            Padding="12,8">
+                      <StackPanel Spacing="3">
+                        <TextBlock Text="{Binding SenderName}" FontSize="11" FontWeight="Bold" Foreground="#D97706" />
+                        <TextBlock Text="{Binding MessageText}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding TimeLabel}" FontSize="10" Classes="muted" HorizontalAlignment="Right" />
+                      </StackPanel>
+                    </Border>
+
+                    <!-- Bank Agent Bubble (Right) -->
+                    <Border IsVisible="{Binding IsAgent}"
+                            HorizontalAlignment="Right"
+                            MaxWidth="460"
+                            Background="#0F172A"
+                            CornerRadius="12,12,2,12"
+                            Padding="12,8">
+                      <StackPanel Spacing="3">
+                        <TextBlock Text="{Binding SenderName}" FontSize="11" FontWeight="Bold" Foreground="#FBBF24" />
+                        <TextBlock Text="{Binding MessageText}" Foreground="White" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding TimeLabel}" FontSize="10" Foreground="#CBD5E1" HorizontalAlignment="Right" />
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
+</UserControl>

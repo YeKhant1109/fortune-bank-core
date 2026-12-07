@@ -27,7 +27,9 @@ data class RetailUiState(
     val pendingIdempotencyKey: String? = null,
     val lastReceipt: TransferReceiptResponse? = null,
     val hideBalance: Boolean = false,
-    val profile: CustomerProfileDto? = null
+    val profile: CustomerProfileDto? = null,
+    val scannedAccountNumber: String = "",
+    val supportMessages: List<SupportMessageDto> = emptyList(),
 )
 
 class RetailViewModel(application: Application) : AndroidViewModel(application) {
@@ -195,7 +197,8 @@ class RetailViewModel(application: Application) : AndroidViewModel(application) 
                 verifiedRecipient = null,
                 pendingIdempotencyKey = UUID.randomUUID().toString(),
                 errorMessage = null,
-                infoMessage = null
+                infoMessage = null,
+                scannedAccountNumber = ""
             )
         }
     }
@@ -222,6 +225,29 @@ class RetailViewModel(application: Application) : AndroidViewModel(application) 
                 _uiState.update { it.copy(isLoading = false, errorMessage = "Lookup error: ${e.localizedMessage}") }
             }
         }
+    }
+
+    fun onQrScanned(rawPayload: String) {
+        val trimmed = rawPayload.trim()
+        val accountNo = if (trimmed.startsWith("FTB|", ignoreCase = true)) {
+            trimmed.split("|").getOrNull(1)?.trim().orEmpty()
+        } else {
+            trimmed
+        }
+
+        if (accountNo.isBlank()) {
+            _uiState.update { it.copy(errorMessage = "Invalid Fortune Bank QR code.") }
+            return
+        }
+
+        _uiState.update {
+            it.copy(
+                scannedAccountNumber = accountNo,
+                verifiedRecipient = null,
+                errorMessage = null
+            )
+        }
+        lookupRecipient(accountNo)
     }
 
     fun submitP2PTransfer(
@@ -411,6 +437,38 @@ class RetailViewModel(application: Application) : AndroidViewModel(application) 
                 }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isLoading = false, errorMessage = "Network error. Safe to retry (Idempotency protected).") }
+            }
+        }
+    }
+    fun loadSupportMessages(silent: Boolean = false) {
+        viewModelScope.launch {
+            if (!silent) _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            try {
+                val res = apiClient.service().getSupportMessages()
+                if (res.isSuccessful && res.body() != null) {
+                    _uiState.update { it.copy(supportMessages = res.body()!!, isLoading = false) }
+                } else if (!silent) {
+                    _uiState.update { it.copy(isLoading = false, errorMessage = apiClient.parseError(res)) }
+                }
+            } catch (e: Exception) {
+                if (!silent) _uiState.update { it.copy(isLoading = false, errorMessage = "Chat sync error: ${e.localizedMessage}") }
+            }
+        }
+    }
+
+    fun sendSupportMessage(text: String) {
+        val clean = text.trim()
+        if (clean.isEmpty()) return
+        viewModelScope.launch {
+            try {
+                val res = apiClient.service().sendSupportMessage(SendSupportMessageRequest(clean))
+                if (res.isSuccessful && res.body() != null) {
+                    _uiState.update { it.copy(supportMessages = it.supportMessages + res.body()!!, errorMessage = null) }
+                } else {
+                    _uiState.update { it.copy(errorMessage = apiClient.parseError(res)) }
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = "Could not send message: ${e.localizedMessage}") }
             }
         }
     }
