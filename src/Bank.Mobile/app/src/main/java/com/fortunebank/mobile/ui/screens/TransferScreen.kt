@@ -21,6 +21,7 @@ import com.fortunebank.mobile.ui.theme.FortuneGold
 import com.fortunebank.mobile.viewmodel.RetailUiState
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
+import com.fortunebank.mobile.ui.PortraitCaptureActivity
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,10 +75,11 @@ fun TransferScreen(
                     trailingIcon = {
                         IconButton(onClick = {
                             val options = ScanOptions().apply {
+                                setCaptureActivity(PortraitCaptureActivity::class.java)
                                 setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                                setPrompt("Scan Fortune Bank QR")
-                                setBeepEnabled(true)
-                                setOrientationLocked(false)
+                                setOrientationLocked(true)
+                                setBeepEnabled(false)
+                                setPrompt("Align the QR code inside the square")
                             }
                             qrLauncher.launch(options)
                         }) {

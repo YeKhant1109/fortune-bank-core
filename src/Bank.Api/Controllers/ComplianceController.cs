@@ -11,7 +11,10 @@ namespace Bank.Api.Controllers;
 [ApiController]
 [Authorize(Policy = DomainConstants.Policies.ComplianceOfficer)]
 [Route(DomainConstants.Routes.CompliancePrefix)]
-public sealed class ComplianceController(DbConnectionFactory db, AuditService audit) : ControllerBase
+public sealed class ComplianceController(
+    DbConnectionFactory db,
+    AuditService audit,
+    CustomerTierAndDuplicateService tierService) : ControllerBase
 {
     private Guid CurrentEmployeeId => Guid.Parse(User.FindFirst("sub")!.Value);
     private string CurrentRole => User.FindFirst("role")!.Value;
@@ -63,6 +66,11 @@ public sealed class ComplianceController(DbConnectionFactory db, AuditService au
             UPDATE ledger_accounts SET status = @AccStatus, updated_at = NOW() WHERE customer_id = @CustomerId;
             """,
             new { Status = kycStatus, EmpId = CurrentEmployeeId, Note = req.ReviewNote.Trim(), KycId = kycId, CustomerId = customerId.Value, AccStatus = accountStatus }, tx);
+
+        if (req.Approve)
+        {
+            await tierService.PromoteToLevel2Async(conn, tx, customerId.Value, ct);
+        }
 
         await audit.LogAsync(CurrentEmployeeId, CurrentRole, req.Approve ? "KYC_APPROVE" : "KYC_REJECT",
             "kyc_verifications", kycId.ToString(), HttpContext.Connection.RemoteIpAddress?.ToString(),

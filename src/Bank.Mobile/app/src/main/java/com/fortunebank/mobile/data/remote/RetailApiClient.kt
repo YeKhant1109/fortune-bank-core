@@ -15,7 +15,7 @@ class RetailApiClient {
     var bearerToken: String? = null
 
     @Volatile
-    var baseUrl: String = "http://10.0.2.2:5273"
+    var baseUrl: String = "https://fortune-bank-api.onrender.com/"
         private set
 
     private val gson = Gson()

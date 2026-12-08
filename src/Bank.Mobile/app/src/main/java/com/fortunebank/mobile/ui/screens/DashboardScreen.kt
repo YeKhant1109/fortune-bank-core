@@ -61,6 +61,9 @@ import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import java.text.NumberFormat
 import java.util.Locale
+import com.fortunebank.mobile.ui.components.AccountLevelCard
+import com.journeyapps.barcodescanner.CaptureActivity
+import com.fortunebank.mobile.ui.PortraitCaptureActivity
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -309,6 +312,20 @@ fun DashboardScreen(
                 }
             }
 
+            // Account verification level and transfer limits.
+            // Replace these demo values with values returned by your API.
+            item {
+                val isApproved = dash?.kycStatus.equals("APPROVED", ignoreCase = true)
+                val tier = dash?.tier
+                AccountLevelCard(
+                    level = tier?.level ?: if (isApproved) 2 else 1,
+                    dailyUsed = tier?.dailyUsed ?: 0.0,
+                    dailyLimit = tier?.dailyTransferLimit ?: if (isApproved) 25000.0 else 500.0,
+                    singleLimit = tier?.singleTransferLimit ?: if (isApproved) 10000.0 else 250.0,
+                    onUpgradeToLevel2 = onOpenProfile
+                )
+            }
+
             if (dash != null && dash.accountStatus != "ACTIVE") {
                 item {
                     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFEF3C7))) {
@@ -490,10 +507,11 @@ fun DashboardScreen(
                 ) {
                     showQrSheet = false
                     val options = ScanOptions().apply {
+                        setCaptureActivity(PortraitCaptureActivity::class.java)
                         setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                        setPrompt("Scan a Fortune Bank QR code")
-                        setBeepEnabled(true)
-                        setOrientationLocked(false)
+                        setOrientationLocked(true)
+                        setBeepEnabled(false)
+                        setPrompt("Align the QR code inside the square")
                     }
                     qrCameraLauncher.launch(options)
                 }

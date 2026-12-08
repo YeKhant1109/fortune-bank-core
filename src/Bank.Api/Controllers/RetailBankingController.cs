@@ -12,7 +12,12 @@ namespace Bank.Api.Controllers;
 [ApiController]
 [Authorize(Policy = DomainConstants.Policies.RetailCustomer)]
 [Route(DomainConstants.Routes.RetailPrefix)]
-public sealed class RetailBankingController(DbConnectionFactory db, LedgerService ledger, AuditService audit, PasswordHasher hasher) : ControllerBase
+public sealed class RetailBankingController(
+    DbConnectionFactory db,
+    LedgerService ledger,
+    AuditService audit,
+    PasswordHasher hasher,
+    CustomerTierAndDuplicateService tierService) : ControllerBase
 {
     private Guid CurrentCustomerId => Guid.Parse(User.FindFirst("sub")!.Value);
 
@@ -53,6 +58,13 @@ public sealed class RetailBankingController(DbConnectionFactory db, LedgerServic
             recent));
     }
 
+    [HttpGet("tier")]
+    public async Task<ActionResult<AccountTierInfo>> GetAccountTier(CancellationToken ct)
+    {
+        var tier = await tierService.GetCustomerTierAsync(CurrentCustomerId, ct);
+        return Ok(tier);
+    }
+
     [HttpGet("lookup/{accountNumber}")]
     public async Task<ActionResult<RecipientLookupResponse>> LookupRecipient(string accountNumber, CancellationToken ct)
     {
@@ -77,6 +89,10 @@ public sealed class RetailBankingController(DbConnectionFactory db, LedgerServic
     [HttpPost("transfers")]
     public async Task<IActionResult> Transfer([FromBody] P2PTransferRequest req, CancellationToken ct)
     {
+        var limitError = await tierService.CheckTransferLimitAsync(CurrentCustomerId, req.Amount, ct);
+        if (limitError is not null)
+            return UnprocessableEntity(new { error = limitError });
+
         var idempotencyKey = Request.Headers[DomainConstants.IdempotencyHeaderName].FirstOrDefault() ?? string.Empty;
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
 
@@ -145,6 +161,17 @@ public sealed class RetailBankingController(DbConnectionFactory db, LedgerServic
         if (string.IsNullOrWhiteSpace(req.FullName) || string.IsNullOrWhiteSpace(req.Phone))
             return BadRequest(new { error = "Full name and phone number are required." });
 
+        // Validate Myanmar NRC format and block duplicate Phone or NRC belonging to another customer
+        var dupError = await tierService.ValidateIdentityUniquenessAsync(
+            email: null,
+            phone: req.Phone,
+            nrcNumber: req.NationalIdNumber,
+            excludeCustomerId: CurrentCustomerId,
+            ct: ct);
+
+        if (dupError is not null)
+            return Conflict(new { error = dupError });
+
         // Guard against oversized payloads (~1.5 MB base64 max per image)
         if ((req.NewPhotoBase64?.Length ?? 0) > 2_000_000 || (req.NrcPhotoBase64?.Length ?? 0) > 2_000_000)
             return BadRequest(new { error = "Uploaded photo is too large. Please pick a smaller image." });
@@ -183,7 +210,9 @@ public sealed class RetailBankingController(DbConnectionFactory db, LedgerServic
                 FullName = req.FullName.Trim(),
                 Phone = req.Phone.Trim(),
                 Address = string.IsNullOrWhiteSpace(req.Address) ? "Yangon, Myanmar" : req.Address.Trim(),
-                NationalId = req.NationalIdNumber.Trim(),
+                NationalId = string.IsNullOrWhiteSpace(req.NationalIdNumber)
+                    ? string.Empty
+                    : CustomerTierAndDuplicateService.NormalizeMyanmarNrc(req.NationalIdNumber),
                 NewPhoto = req.NewPhotoBase64,
                 NrcPhoto = req.NrcPhotoBase64,
                 Reason = string.IsNullOrWhiteSpace(req.Reason) ? "Customer profile & photo update" : req.Reason.Trim()
@@ -337,7 +366,7 @@ public sealed class RetailBankingController(DbConnectionFactory db, LedgerServic
             return Content(cached.ResponseBody, "application/json");
         }
 
-        // 2. Verify PIN & daily transfer limit
+        // 2. Verify PIN & Level 1 / Level 2 limits
         var customer = await conn.QuerySingleAsync<(string PinHash, decimal DailyLimit)>(
             "SELECT pin_hash, daily_transfer_limit FROM customers WHERE id = @CustomerId;",
             new { CustomerId = CurrentCustomerId }, tx);
@@ -346,6 +375,13 @@ public sealed class RetailBankingController(DbConnectionFactory db, LedgerServic
         {
             await tx.RollbackAsync(ct);
             return Unauthorized(new { error = "Invalid 6-digit transaction PIN." });
+        }
+
+        var limitError = await tierService.CheckTransferLimitAsync(CurrentCustomerId, req.Amount, ct);
+        if (limitError is not null)
+        {
+            await tx.RollbackAsync(ct);
+            return UnprocessableEntity(new { error = limitError });
         }
 
         // 3. Lock customer account & biller pool in deterministic ID order (deadlock-free)

@@ -17,7 +17,7 @@ public sealed class BranchApiClient
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(15) };
 
-    public string BaseUrl { get; private set; } = "http://localhost:5273";
+    public string BaseUrl { get; private set; } = "https://fortune-bank-api.onrender.com";
     public AuthTokenResponse? ActiveSession { get; private set; }
 
     public void SetBaseUrl(string url) => BaseUrl = url.Trim().TrimEnd('/');

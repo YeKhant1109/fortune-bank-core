@@ -37,6 +37,17 @@ data class TransactionItemDto(
     val createdAtUtc: String
 )
 
+data class AccountTierDto(
+    val level: Int = 1,
+    val levelName: String = "Level 1 • Basic Account",
+    val singleTransferLimit: Double = 250.0,
+    val dailyTransferLimit: Double = 500.0,
+    val dailyUsed: Double = 0.0,
+    val remainingDailyLimit: Double = 500.0,
+    val unlockedFeatures: List<String> = emptyList(),
+    val nextLevelFeatures: List<String> = emptyList()
+)
+
 data class RetailDashboardResponse(
     val accountId: String,
     val accountNumber: String,
@@ -44,7 +55,8 @@ data class RetailDashboardResponse(
     val accountStatus: String,
     val kycStatus: String,
     val balance: BigDecimal,
-    val recentTransactions: List<TransactionItemDto>
+    val recentTransactions: List<TransactionItemDto>,
+    val tier: AccountTierDto? = null
 )
 
 data class RecipientLookupResponse(

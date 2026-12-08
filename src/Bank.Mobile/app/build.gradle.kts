@@ -73,4 +73,5 @@ dependencies {
     // Pure-Java QR Code Generator for Fortune QR (MMQR-style receive)
     implementation("com.google.zxing:core:3.5.3")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+
 }

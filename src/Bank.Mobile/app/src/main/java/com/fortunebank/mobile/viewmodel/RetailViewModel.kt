@@ -15,7 +15,7 @@ import java.math.BigDecimal
 import java.util.UUID
 
 data class RetailUiState(
-    val apiBaseUrl: String = "http://10.0.2.2:5273",
+    val apiBaseUrl: String = "https://fortune-bank-api.onrender.com/",
     val isAuthenticated: Boolean = false,
     val isCheckingSession: Boolean = true,
     val isLoading: Boolean = false,

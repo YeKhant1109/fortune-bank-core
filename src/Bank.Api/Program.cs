@@ -14,13 +14,14 @@ var builder = WebApplication.CreateBuilder(args);
 // 1. Core Services & Connections
 builder.Services.AddSingleton<DbConnectionFactory>();
 builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
-    ConnectionMultiplexer.Connect(builder.Configuration.GetConnectionString("Redis")!));
+ConnectionMultiplexer.Connect(builder.Configuration.GetConnectionString("Redis")!));
 builder.Services.AddSingleton<PasswordHasher>();
 builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddSingleton<RedisSecurityService>();
 builder.Services.AddScoped<AuditService>();
 builder.Services.AddScoped<LedgerService>();
 builder.Services.AddTransient<DevSeedHashUpgrader>();
+builder.Services.AddScoped<Bank.Api.Services.CustomerTierAndDuplicateService>();
 
 // 2. Strict JWT Authentication (Preserve clean "sub", "jti", "role", "channel" claims)
 var jwtSection = builder.Configuration.GetSection("Jwt");

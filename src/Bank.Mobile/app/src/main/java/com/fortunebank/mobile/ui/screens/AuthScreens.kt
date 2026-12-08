@@ -19,6 +19,10 @@ import androidx.compose.ui.unit.sp
 import com.fortunebank.mobile.ui.theme.FortuneGold
 import com.fortunebank.mobile.ui.theme.FortuneNavy
 import com.fortunebank.mobile.viewmodel.RetailUiState
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.clip
+import com.fortunebank.mobile.R
 
 @Composable
 fun LoginScreen(
@@ -49,19 +53,31 @@ fun LoginScreen(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.fortune_logo),
+                        contentDescription = "Fortune Bank Logo",
                         modifier = Modifier
-                            .size(40.dp)
-                            .background(FortuneGold, RoundedCornerShape(10.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("F", color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
-                    }
-                    Column {
-                        Text("FORTUNE BANK", fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                        Text("Retail Mobile Banking", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
-                    }
+                            .size(84.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                    )
+
+                    Text(
+                        "FORTUNE BANK",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 22.sp,
+                        color = FortuneGold
+                    )
+
+                    Text(
+                        "Retail Mobile Banking",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.Gray
+                    )
                 }
 
                 OutlinedTextField(
@@ -93,7 +109,9 @@ fun LoginScreen(
                         value = baseUrl,
                         onValueChange = { baseUrl = it },
                         label = { Text("Core API Base URL") },
-                        supportingText = { Text("Emulator: http://10.0.2.2:5273 | USB adb reverse: http://127.0.0.1:5273") },
+                        supportingText = {
+                            Text("Cloud: https://fortune-bank-api.onrender.com")
+                        },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )

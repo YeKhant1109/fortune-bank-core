@@ -85,6 +85,6 @@ class SecureSessionStore(private val context: Context) {
     suspend fun loadBaseUrl(): String {
         val prefs = context.fortuneDataStore.data.first()
         // Default to 10.0.2.2 for Android Emulator (switch to 127.0.0.1 with adb reverse on USB phone)
-        return prefs[KEY_BASE_URL] ?: "http://10.0.2.2:5273"
+        return prefs[KEY_BASE_URL] ?: "https://fortune-bank-api.onrender.com/"
     }
 }
