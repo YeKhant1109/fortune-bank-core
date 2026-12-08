@@ -38,12 +38,14 @@ data class TransactionItemDto(
 )
 
 data class AccountTierDto(
-    val level: Int = 1,
-    val levelName: String = "Level 1 • Basic Account",
-    val singleTransferLimit: Double = 250.0,
-    val dailyTransferLimit: Double = 500.0,
+    val level: Int = 0,
+    val levelName: String = "Pending KYC • Locked",
+    val canTransact: Boolean = false,
+    val isUnlimited: Boolean = false,
+    val singleTransferLimit: Double = 0.0,
+    val dailyTransferLimit: Double = 0.0,
     val dailyUsed: Double = 0.0,
-    val remainingDailyLimit: Double = 500.0,
+    val remainingDailyLimit: Double = 0.0,
     val unlockedFeatures: List<String> = emptyList(),
     val nextLevelFeatures: List<String> = emptyList()
 )

@@ -315,14 +315,21 @@ fun DashboardScreen(
             // Account verification level and transfer limits.
             // Replace these demo values with values returned by your API.
             item {
-                val isApproved = dash?.kycStatus.equals("APPROVED", ignoreCase = true)
+                val isActiveKyc = dash?.kycStatus.equals("APPROVED", ignoreCase = true) &&
+                        dash?.accountStatus.equals("ACTIVE", ignoreCase = true)
                 val tier = dash?.tier
+                val resolvedLevel = when {
+                    tier != null -> tier.level
+                    isActiveKyc -> 1
+                    else -> 0
+                }
+
                 AccountLevelCard(
-                    level = tier?.level ?: if (isApproved) 2 else 1,
+                    level = resolvedLevel,
                     dailyUsed = tier?.dailyUsed ?: 0.0,
-                    dailyLimit = tier?.dailyTransferLimit ?: if (isApproved) 25000.0 else 500.0,
-                    singleLimit = tier?.singleTransferLimit ?: if (isApproved) 10000.0 else 250.0,
-                    onUpgradeToLevel2 = onOpenProfile
+                    dailyLimit = tier?.dailyTransferLimit ?: if (resolvedLevel == 1) 500.0 else 0.0,
+                    singleLimit = tier?.singleTransferLimit ?: if (resolvedLevel == 1) 250.0 else 0.0,
+                    onActionClick = onOpenProfile
                 )
             }
 
@@ -382,7 +389,7 @@ fun DashboardScreen(
                         title = "Top-Up & Bills",
                         icon = Icons.Default.Bolt,
                         accent = FortuneGold,
-                        enabled = dash?.accountStatus == "ACTIVE",
+                        enabled = dash?.accountStatus == "ACTIVE" && dash.kycStatus.equals("APPROVED", ignoreCase = true),
                         modifier = Modifier.weight(1f),
                         onClick = onOpenBillPay
                     )
@@ -423,7 +430,7 @@ fun DashboardScreen(
                         title = "Gift Cards",
                         icon = Icons.Default.CardGiftcard,
                         accent = Color(0xFFA855F7),
-                        enabled = dash?.accountStatus == "ACTIVE",
+                        enabled = dash?.accountStatus == "ACTIVE" && dash.kycStatus.equals("APPROVED", ignoreCase = true),
                         modifier = Modifier.weight(1f),
                         onClick = onOpenGiftCards
                     )
